@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle hero prototype</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-2); color: var(--ink); font: 15px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  h1, h2, p { margin: 0; }
+  h1, h2 { letter-spacing: -0.015em; }
+  a { color: inherit; text-decoration: none; }
+  svg { flex: none; }
+
+  /* Preview controls, not part of the design */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line-strong); background: var(--surface); }
+  .controls fieldset { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .controls legend { float: left; margin-right: 6px; padding: 0; font-size: 12px; color: var(--ink-3); }
+  .controls label { cursor: pointer; }
+  .controls input { position: absolute; opacity: 0; }
+  .controls span { display: block; padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .controls input:checked + span { background: var(--ink); color: var(--bg); }
+  .controls input:focus-visible + span { outline: 3px solid var(--brand); }
+
+  .screen { container-type: inline-size; max-width: 1024px; margin: 0 auto; min-height: 100vh; background: var(--bg); }
+  body[data-width="phone"] .screen { max-width: 390px; }
+  .page { padding: 24px 16px 48px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 16px; font-size: 14px; color: var(--ink-2); }
+
+  .hero { display: grid; gap: 20px; margin-bottom: 32px; }
+  .photo { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--photo); }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6%; object-fit: contain; mix-blend-mode: multiply; }
+  h1 { font-size: 26px; line-height: 1.25; }
+  .subtitle { margin-top: 2px; font-size: 14px; color: var(--ink-3); }
+  .group { margin-top: 18px; }
+  .group + .group { padding-top: 18px; border-top: 1px solid var(--line); }
+  .label { font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+  .miles { margin-top: 6px; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; }
+  .miles small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
+  .miles.none { font-size: 20px; color: var(--ink-3); }
+  .source { margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font: 600 14px/1 var(--font-sans); white-space: nowrap; cursor: pointer; }
+  .primary { background: var(--brand); color: var(--brand-ink); }
+  .outline { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+  .history { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--brand-text); }
+  .history:hover { text-decoration: underline; }
+  .btn:focus-visible, .history:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+  .schedule { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  .schedule h2 { font-size: 18px; }
+  .schedule p { font-size: 13px; color: var(--ink-3); }
+  .cards { display: grid; gap: 16px; }
+  .card { height: 150px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); padding: 20px; font-weight: 700; }
+
+  @container (min-width: 640px) {
+    .hero { grid-template-columns: 300px 1fr; gap: 28px; align-items: start; }
+    .photo { aspect-ratio: 4 / 3; }
+    h1 { font-size: 32px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body data-width="desktop">
+<form class="controls" aria-label="Preview controls">
+  <fieldset><legend>Car</legend><label><input type="radio" name="car" value="odyssey" checked><span>Odyssey</span></label><label><input type="radio" name="car" value="corolla"><span>Corolla</span></label></fieldset>
+  <fieldset><legend>Mileage</legend><label><input type="radio" name="miles" value="estimate" checked><span>Estimated</span></label><label><input type="radio" name="miles" value="logged"><span>Logged</span></label><label><input type="radio" name="miles" value="none"><span>None</span></label></fieldset>
+  <fieldset><legend>Width</legend><label><input type="radio" name="width" value="desktop" checked><span>Full</span></label><label><input type="radio" name="width" value="phone"><span>Phone</span></label></fieldset>
+  <fieldset><legend>Theme</legend><label><input type="radio" name="theme" value="light" checked><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></fieldset>
+</form>
+<div class="screen"><main class="page">
+  <a class="back" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Garage</a>
+  <section class="hero">
+    <div class="photo"><img id="photo" alt="" src="../src/assets/vehicles/2024-honda-odyssey.jpg" data-odyssey="../src/assets/vehicles/2024-honda-odyssey.jpg" data-corolla="../src/assets/vehicles/2019-toyota-corolla.jpg"></div>
+    <div>
+      <h1 id="name">2024 Honda Odyssey</h1>
+      <p class="subtitle" id="subtitle">Interval schedule + Maintenance Minder</p>
+      <div class="group" role="group" aria-labelledby="odo">
+        <p class="label" id="odo">ODO</p>
+        <p class="miles" id="miles"></p>
+        <p class="source" id="source"></p>
+        <div class="actions">
+          <button type="button" class="btn outline"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gauge" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>Log odometer</button>
+          <button type="button" class="btn outline" id="minder"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Log Minder code</button>
+        </div>
+      </div>
+      <div class="group" role="group" aria-labelledby="service">
+        <p class="label" id="service">Service</p>
+        <div class="actions">
+          <a href="#" class="btn primary"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt" aria-hidden="true"><path d="M12 17V7"></path><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"></path><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path></svg>Add receipt</a>
+          <button type="button" class="btn primary"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add service</button>
+        </div>
+        <a href="#" class="history">Service history<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+      </div>
+    </div>
+  </section>
+  <div class="schedule"><h2>Schedule</h2><p>Most urgent first</p></div>
+  <div class="cards"><div class="card">Oil and filter change</div><div class="card">Tire rotation</div></div>
+</main></div>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = document.querySelector('form')
+  const cars = {
+    odyssey: { name: '2024 Honda Odyssey', subtitle: 'Interval schedule + Maintenance Minder', estimate: '24,310', logged: '24,100' },
+    corolla: { name: '2019 Toyota Corolla', subtitle: 'Interval schedule', estimate: '61,350', logged: '60,200' },
+  }
+  function render() {
+    const v = Object.fromEntries(new FormData(form))
+    const car = cars[v.car]
+    document.documentElement.dataset.theme = v.theme
+    document.body.dataset.width = v.width
+    $('photo').src = $('photo').dataset[v.car]
+    $('name').textContent = car.name
+    $('subtitle').textContent = car.subtitle
+    $('minder').hidden = v.car !== 'odyssey'
+    $('minder').style.display = v.car === 'odyssey' ? '' : 'none'
+    $('miles').classList.toggle('none', v.miles === 'none')
+    $('miles').innerHTML = { estimate: '~' + car.estimate + ' <small>mi</small>', logged: car.logged + ' <small>mi</small>', none: 'No mileage logged' }[v.miles]
+    $('source').textContent = { estimate: 'Estimated from ' + car.logged + ' mi on Dec 1, 2026', logged: 'Logged Dec 1, 2026', none: '' }[v.miles]
+  }
+  form.addEventListener('change', render)
+  document.querySelectorAll('a').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()))
+  render()
+</script>
+</body>
+</html>

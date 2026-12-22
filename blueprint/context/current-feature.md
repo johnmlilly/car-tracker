@@ -11,8 +11,10 @@ order on desktop and phone, with the ODO and its source easy to read.
 
 ## Design reference
 
-The owner chose this "grouped by purpose" layout on 2026-12-22. There is no
-prototype or screenshot. It shows structure, not exact spacing:
+`prototypes/vehicle-hero.html` is the mockup, with switches for car, mileage state,
+width, and theme. `prototypes/theme.css` copies the tokens already in
+`src/index.css`, so there is nothing to port. The owner chose this "grouped by
+purpose" layout on 2026-12-22:
 
 ```text
 [photo]  2024 Honda Odyssey
