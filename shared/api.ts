@@ -33,6 +33,8 @@ export interface ScheduleItemView {
   /** Newer of the baseline and confirmed service records, per dimension. */
   lastDoneDate: string | null
   lastDoneOdometer: number | null
+  /** Record that supplied `lastDoneDate`; null when the baseline did or it isn't set. */
+  lastDoneRecordId: number | null
   nextDueDate: string | null
   nextDueMiles: number | null
   status: ItemStatus

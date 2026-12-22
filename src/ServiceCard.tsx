@@ -6,6 +6,7 @@ import type { ItemStatus } from '../shared/api'
 import { daysBetween } from '../shared/schedule'
 import { barFraction, describeCountdown, type Countdown, type GridEntry } from '../shared/scheduleView'
 import { formatDate, formatInterval, formatPoint, statusLabel } from './format'
+import { Link } from './Link'
 import { serviceIcon } from './serviceIcons'
 import { MinderChip, StatusChip } from './StatusChip'
 
@@ -115,12 +116,13 @@ function Shell({
 
 interface ServiceCardProps {
   entry: GridEntry
+  vehicleId: number
   today: string
   onEditLastDone: () => void
 }
 
 /** One schedule card: countdown, interval bar, last done / next due, and edit. */
-export function ServiceCard({ entry, today, onEditLastDone }: ServiceCardProps) {
+export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: ServiceCardProps) {
   if (entry.kind === 'minder') {
     const { item } = entry
     return (
@@ -145,6 +147,7 @@ export function ServiceCard({ entry, today, onEditLastDone }: ServiceCardProps) 
   const { item, countdown } = entry
   const hasBaseline = item.baselineDate !== null || item.baselineOdometer !== null
   const hasLastDone = item.lastDoneDate !== null || item.lastDoneOdometer !== null
+  const lastDone = formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at') ?? 'Not set'
   const label = statusLabel(item.status, hasLastDone)
 
   let middle: ReactNode
@@ -197,7 +200,19 @@ export function ServiceCard({ entry, today, onEditLastDone }: ServiceCardProps) 
         <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 text-[13px]">
             <dt className="text-ink-3">Last done</dt>
-            <dd>{formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at') ?? 'Not set'}</dd>
+            <dd>
+              {item.lastDoneRecordId !== null ? (
+                <Link
+                  href={`/vehicles/${vehicleId}/services?record=${item.lastDoneRecordId}`}
+                  aria-label={`${lastDone}, view ${item.serviceName} record`}
+                  className="font-semibold text-brand-text hover:underline"
+                >
+                  {lastDone}
+                </Link>
+              ) : (
+                lastDone
+              )}
+            </dd>
             <dt className="text-ink-3">Next due</dt>
             <dd>{formatPoint(item.nextDueDate, item.nextDueMiles) ?? 'Unknown'}</dd>
           </dl>

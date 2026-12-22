@@ -1,5 +1,5 @@
 import { Plus, Search, Wrench } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import { HistoryRow } from './HistoryRow'
 import { PageShell } from './PageShell'
 import { ReceiptViewer } from './ReceiptViewer'
 import { ResponsiveDrawer } from './ResponsiveDrawer'
+import { recordParam } from './route'
 import { ServiceForm } from './ServiceForm'
 import { useDrawer } from './useDrawer'
 
@@ -90,15 +91,24 @@ function Filters({ filter, onChange }: { filter: HistoryFilter; onChange: (f: Hi
 
 function Records({
   records,
+  targetId,
   onClear,
   onChanged,
 }: {
   records: ServiceRecordView[]
+  /** Record to open and scroll to when the list first appears. */
+  targetId: number | null
   onClear: () => void
   onChanged: () => void
 }) {
-  const [expanded, setExpanded] = useState<Set<number>>(() => new Set())
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set(targetId === null ? [] : [targetId]))
+  const targetToggle = useRef<HTMLButtonElement>(null)
   const viewer = useDrawer<ServiceRecordView>()
+
+  useEffect(() => {
+    targetToggle.current?.closest('li')?.scrollIntoView({ block: 'start' })
+    targetToggle.current?.focus({ preventScroll: true })
+  }, [])
 
   if (records.length === 0) {
     return (
@@ -152,6 +162,7 @@ function Records({
                 key={record.id}
                 record={record}
                 expanded={expanded.has(record.id)}
+                toggleRef={record.id === targetId ? targetToggle : undefined}
                 onToggle={() => toggle(record.id)}
                 onViewReceipt={() => viewer.show(record)}
                 onDeleted={onChanged}
@@ -176,7 +187,15 @@ function Records({
   )
 }
 
-function ServicesContent({ data, onChange }: { data: ServiceRecordsResponse; onChange: () => void }) {
+function ServicesContent({
+  data,
+  targetId,
+  onChange,
+}: {
+  data: ServiceRecordsResponse
+  targetId: number | null
+  onChange: () => void
+}) {
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER)
   const [adding, setAdding] = useState(false)
 
@@ -200,6 +219,7 @@ function ServicesContent({ data, onChange }: { data: ServiceRecordsResponse; onC
           <Filters filter={filter} onChange={setFilter} />
           <Records
             records={filterRecords(data.records, filter)}
+            targetId={targetId}
             onClear={() => setFilter(NO_FILTER)}
             onChanged={onChange}
           />
@@ -228,6 +248,7 @@ function ServicesContent({ data, onChange }: { data: ServiceRecordsResponse; onC
 }
 
 export function ServicesPage({ id }: { id: number }) {
+  const [targetId] = useState(() => recordParam(window.location.search))
   return (
     <PageShell<ServiceRecordsResponse>
       url={`/api/vehicles/${id}/service-records`}
@@ -236,7 +257,7 @@ export function ServicesPage({ id }: { id: number }) {
       backHref={`/vehicles/${id}`}
       backLabel="Schedule"
     >
-      {(data, refresh) => <ServicesContent data={data} onChange={refresh} />}
+      {(data, refresh) => <ServicesContent data={data} targetId={targetId} onChange={refresh} />}
     </PageShell>
   )
 }

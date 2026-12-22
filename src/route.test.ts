@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchRoute, vehicleParam } from './route'
+import { matchRoute, recordParam, vehicleParam } from './route'
 
 describe('matchRoute', () => {
   it('matches home and vehicle routes', () => {
@@ -37,5 +37,15 @@ describe('vehicleParam', () => {
   })
   it.each(['', '?vehicle=', '?vehicle=0', '?vehicle=abc', '?vehicle=1.5', '?vehicle=-2'])('ignores %s', (search) => {
     expect(vehicleParam(search)).toBeNull()
+  })
+})
+
+describe('recordParam', () => {
+  it('reads a record id from the query', () => {
+    expect(recordParam('?record=7')).toBe(7)
+    expect(recordParam('?vehicle=2&record=12')).toBe(12)
+  })
+  it.each(['', '?record=', '?record=0', '?record=abc', '?record=1.5', '?record=-2', '?vehicle=2'])('ignores %s', (search) => {
+    expect(recordParam(search)).toBeNull()
   })
 })

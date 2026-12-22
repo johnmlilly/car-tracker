@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { DueItemView, MileageSummary, ScheduleItemView, Vehicle } from '../shared/api'
 import { estimateMileage } from '../shared/mileage'
 import { computeDue, computeStatus, resolveLastDone } from '../shared/schedule'
@@ -38,7 +38,7 @@ type ItemRow = {
   baselineOdometer: number | null
 }
 
-type RecordPoint = { date: string; odometer: number | null }
+type RecordPoint = { id: number; date: string; odometer: number | null }
 
 function toItemView(
   row: ItemRow,
@@ -69,25 +69,27 @@ function selectItems(db: Db) {
     .innerJoin(services, eq(services.id, scheduleItems.serviceId))
 }
 
-/** Latest record date and highest record odometer per vehicle and matched service. */
+/** Records per vehicle and matched service. */
 async function recordsByVehicleService(db: Db, vehicleIds: number[]) {
   const rows = vehicleIds.length
     ? await db
         .select({
           vehicleId: serviceRecords.vehicleId,
           serviceId: serviceItems.serviceId,
-          date: max(serviceRecords.date),
-          odometer: max(serviceRecords.odometer),
+          id: serviceRecords.id,
+          date: serviceRecords.date,
+          odometer: serviceRecords.odometer,
         })
         .from(serviceItems)
         .innerJoin(serviceRecords, eq(serviceRecords.id, serviceItems.serviceRecordId))
         .where(and(inArray(serviceRecords.vehicleId, vehicleIds), isNotNull(serviceItems.serviceId)))
-        .groupBy(serviceRecords.vehicleId, serviceItems.serviceId)
     : []
   const map = new Map<string, RecordPoint[]>()
-  for (const row of rows) {
-    if (row.date === null) continue
-    map.set(`${row.vehicleId}:${row.serviceId}`, [{ date: row.date, odometer: row.odometer }])
+  for (const { vehicleId, serviceId, ...record } of rows) {
+    const key = `${vehicleId}:${serviceId}`
+    const records = map.get(key)
+    if (records) records.push(record)
+    else map.set(key, [record])
   }
   return map
 }
