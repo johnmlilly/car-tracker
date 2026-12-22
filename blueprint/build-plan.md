@@ -29,3 +29,14 @@ Do not renumber completed features; their archived specs refer to these IDs.
 ### Milestone 3 - Reminders
 
 - [ ] 13. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge
+
+### Milestone 4 - Code health
+
+Behavior stays the same unless a review finds a bug. These can be pulled forward
+with `/feature <number>`.
+
+- [ ] 14. **Architecture review** - review the whole codebase (client, Worker, shared, schema) for module boundaries, logic in the wrong layer, oversized components and functions, inconsistent API and error handling patterns, and outdated docs; record prioritized findings and add any large refactors here as their own items
+- [ ] 15. **DRY and dead code cleanup** - consolidate duplicated logic, validation, types, and UI patterns (forms, drawers, loading and error states, route handlers); remove unused code, exports, files, and dependencies
+- [ ] 16. **Test suite cleanup** - fix or rewrite flaky tests (real time, shared state, order dependence), remove redundant and low-value ones, share fixtures and setup, and fill gaps on high-risk paths (data writes, deletes, uploads, due status); check stability with repeated and shuffled runs
+- [ ] 17. **CI and lint guardrails** - run lint, tests, and build on every push and pull request; consider type-aware lint rules so the cleanup holds
+- [ ] 18. **Open findings and dependency upkeep** - resolve or explicitly accept the open items in `blueprint/context/findings.md`, and update dependencies, including `npm audit` results

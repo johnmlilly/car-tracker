@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 7cbf213b1b87eb25c79953fdba719efb3774312f8413928d33843bfd44cd2d5d -->
+<!-- blueprint:source-hash 15b6cbc503baee9f135cb50b6dae83742a46452c38aee72ad3b399bfa90dd780 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -76,8 +76,8 @@ on top. These rules drive several features; keep them consistent.
 
 ## Features
 
-Build order from `build-plan.md`. Features 1-8 are complete; next up is
-**9. Last done links to its record**.
+Build order from `build-plan.md`. Features 1-10 are complete; next up is
+**11. Other maintenance tracking**.
 
 Milestone 1 - Know what's due
 1. **Vehicles and schedules foundation** - D1 schema and seed data (vehicles,
@@ -115,6 +115,15 @@ Milestone 2 - Receipts
 Milestone 3 - Reminders
 13. **Email reminders** - Resend weekly digest, next-morning overdue alert,
     stale-odometer nudge.
+
+Milestone 4 - Code health (behavior unchanged; can be pulled forward)
+14. **Architecture review** - whole-codebase review with prioritized findings.
+15. **DRY and dead code cleanup** - consolidate duplication; remove unused code
+    and dependencies.
+16. **Test suite cleanup** - fix flaky, remove redundant, fill high-risk gaps.
+17. **CI and lint guardrails** - lint, test, and build on every push and PR.
+18. **Open findings and dependency upkeep** - clear the findings ledger; update
+    dependencies.
 
 Non-goals (MVP): multiple users or sharing; offline mode or upload queue; push
 notifications; owner's-manual comparison (`unpdf`); cost reports, spending
