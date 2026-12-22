@@ -1,4 +1,4 @@
-import { ListFilter, Search } from 'lucide-react'
+import { ListFilter, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -57,19 +57,13 @@ function Stats({ records }: { records: ServiceRecordView[] }) {
 const ALL_GROUPS = 'all'
 
 function FilterMenu({ filter, onChange }: { filter: HistoryFilter; onChange: (f: HistoryFilter) => void }) {
-  const active = [filter.group, filter.hasReceipt ? 'Receipt' : null].filter(Boolean).join(', ')
   const itemClass = 'py-2.5'
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant={active ? 'default' : 'outline'}
-          className="h-11 shrink-0 rounded-full"
-          aria-label={active ? `Filter: ${active}` : 'Filter'}
-        >
+        <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full">
           <ListFilter aria-hidden />
-          {active || 'Filter'}
+          Filter
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 p-1.5">
@@ -102,21 +96,48 @@ function FilterMenu({ filter, onChange }: { filter: HistoryFilter; onChange: (f:
   )
 }
 
+function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      onClick={onRemove}
+      aria-label={`Remove filter: ${label}`}
+      className="rounded-full"
+    >
+      {label}
+      <X aria-hidden />
+    </Button>
+  )
+}
+
 function Filters({ filter, onChange }: { filter: HistoryFilter; onChange: (f: HistoryFilter) => void }) {
   return (
-    <div role="group" aria-label="Filter services" className="mb-5 flex items-center gap-2">
-      <div className="relative min-w-0 flex-1 sm:max-w-80">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-        <Input
-          type="search"
-          value={filter.query}
-          onChange={(e) => onChange({ ...filter, query: e.target.value })}
-          placeholder="Search work, shop"
-          aria-label="Search service history"
-          className="rounded-full bg-surface pl-9"
-        />
+    <div role="group" aria-label="Filter services" className="mb-5 grid gap-2">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:max-w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <Input
+            type="search"
+            value={filter.query}
+            onChange={(e) => onChange({ ...filter, query: e.target.value })}
+            placeholder="Search work, shop"
+            aria-label="Search service history"
+            className="rounded-full bg-surface pl-9"
+          />
+        </div>
+        <FilterMenu filter={filter} onChange={onChange} />
       </div>
-      <FilterMenu filter={filter} onChange={onChange} />
+      {(filter.group || filter.hasReceipt) && (
+        <div className="flex flex-wrap justify-end gap-2 sm:justify-start">
+          {filter.group && (
+            <ActiveFilter label={filter.group} onRemove={() => onChange({ ...filter, group: null })} />
+          )}
+          {filter.hasReceipt && (
+            <ActiveFilter label="Has receipt" onRemove={() => onChange({ ...filter, hasReceipt: false })} />
+          )}
+        </div>
+      )}
     </div>
   )
 }
