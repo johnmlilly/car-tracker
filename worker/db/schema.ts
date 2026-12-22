@@ -20,6 +20,8 @@ export const services = sqliteTable('services', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
   keywords: text('keywords', { mode: 'json' }).$type<string[]>().notNull(),
+  /** `other` services have no interval and never become due. */
+  kind: text('kind', { enum: ['scheduled', 'other'] }).notNull().default('scheduled'),
 })
 
 export const scheduleItems = sqliteTable(

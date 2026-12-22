@@ -256,6 +256,17 @@ describe('receipt routes against D1 and R2', () => {
       expect(JSON.parse(row!.extraction)).toEqual(READ)
     })
 
+    it('suggests an other-maintenance service', async () => {
+      const id = await uploaded()
+      extract.mockResolvedValue({
+        ...READ,
+        lineItems: [{ description: 'Battery, Duralast Gold', amountCents: 18_999 }],
+      })
+      await read(id)
+      const battery = await env.DB.prepare("SELECT id FROM services WHERE name = 'Battery'").first<{ id: number }>()
+      expect((await detail(id)).extraction?.lineItems[0].suggestedServiceId).toBe(battery!.id)
+    })
+
     it('returns the extraction with suggested services in the detail', async () => {
       const id = await uploaded()
       expect((await detail(id)).extraction).toBeNull()

@@ -1,6 +1,7 @@
 import type { VehicleDetailResponse } from '../shared/api'
 import { gridEntries } from '../shared/scheduleView'
 import type { AddMenuProps } from './AddMenu'
+import { OtherMaintenance } from './OtherMaintenance'
 import { PageShell } from './PageShell'
 import { ServiceCard } from './ServiceCard'
 import { useDrawer } from './useDrawer'
@@ -47,6 +48,13 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
           ))}
         </ul>
       )}
+
+      <OtherMaintenance
+        items={data.otherMaintenance}
+        vehicleId={vehicle.id}
+        mileage={vehicle.mileage}
+        today={data.today}
+      />
 
       <VehicleBar vehicle={vehicle} current="schedule" onChoose={openDrawer} />
       <VehicleDrawers

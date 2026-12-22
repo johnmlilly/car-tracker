@@ -95,3 +95,56 @@ describe('GET /api/vehicles/:id last done record', () => {
     })
   })
 })
+
+describe('GET /api/vehicles/:id other maintenance', () => {
+  it('returns the newest record for each service, per vehicle', async () => {
+    const [odyssey, corolla] = await vehicles()
+    const battery = (await env.DB.prepare(`SELECT id FROM services WHERE name = 'Battery'`).first<{ id: number }>())!
+    const list = async (vehicleId: number) => {
+      const res = await app.request(`/api/vehicles/${vehicleId}`, {}, env)
+      expect(res.status).toBe(200)
+      return ((await res.json()) as VehicleDetailResponse).otherMaintenance
+    }
+    const lastBattery = async (vehicleId: number) =>
+      (await list(vehicleId)).find((s) => s.serviceName === 'Battery')!.lastDone
+    const addRecord = async (date: string, odometer: number | null) => {
+      const res = await app.request(
+        `/api/vehicles/${corolla.id}/service-records`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ date, odometer, items: [{ description: 'New battery', serviceId: battery.id }] }),
+          headers: { 'Content-Type': 'application/json' },
+        },
+        env,
+      )
+      expect(res.status).toBe(201)
+      return (await env.DB.prepare('SELECT max(id) AS id FROM service_records').first<{ id: number }>())!.id
+    }
+
+    expect((await list(corolla.id)).map((s) => [s.serviceName, s.lastDone])).toEqual([
+      ['Battery', null],
+      ['Brake pads and rotors', null],
+      ['New tires', null],
+      ['Wheel alignment', null],
+      ['Wiper blades', null],
+    ])
+
+    // Entered newest first, and the newest has no mileage to borrow from the older one.
+    const newer = await addRecord('2025-06-01', null)
+    const older = await addRecord('2021-06-01', 30000)
+    expect(await lastBattery(corolla.id)).toEqual({ recordId: newer, date: '2025-06-01', odometer: null })
+    expect(await lastBattery(odyssey.id)).toBeNull()
+
+    const sameDay = await addRecord('2025-06-01', 52000)
+    expect(await lastBattery(corolla.id)).toEqual({ recordId: sameDay, date: '2025-06-01', odometer: 52000 })
+
+    for (const id of [newer, sameDay]) {
+      expect((await app.request(`/api/service-records/${id}`, { method: 'DELETE' }, env)).ok).toBe(true)
+    }
+    expect(await lastBattery(corolla.id)).toEqual({ recordId: older, date: '2021-06-01', odometer: 30000 })
+
+    const after = (await vehicles()).find((v) => v.id === corolla.id)!
+    expect(after.attention).toEqual(corolla.attention)
+    expect(after.nextDue).toEqual(corolla.nextDue)
+  })
+})

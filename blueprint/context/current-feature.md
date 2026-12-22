@@ -3,7 +3,7 @@
 **From build-plan:** feature 11
 **Build attempt:** 1
 **Branch:** feature/other-maintenance-tracking
-**Status:** not started
+**Status:** verified
 
 ## Goal
 
@@ -35,23 +35,23 @@ before the review.
 
 ## Build steps
 
-- [ ] **1. Add the services.** Add `services.kind`, then seed the five services in a
+- [x] **1. Add the services.** Add `services.kind`, then seed the five services in a
   custom migration.
   Done when: a D1 test shows exactly these five as `other`, every existing service as
   `scheduled`, and no schedule items or Minder codes for the new ones.
-- [ ] **2. Match receipt lines.** `matchService` tries scheduled services first and
+- [x] **2. Match receipt lines.** `matchService` tries scheduled services first and
   looks at other maintenance only when no scheduled service matches.
   Done when: unit tests cover the matching table below, existing matching tests still
   pass, and the receipt route suggests Battery for a battery line.
-- [ ] **3. Link past lines.** A separate migration fills in the service on existing
+- [x] **3. Link past lines.** A separate migration fills in the service on existing
   unmatched lines, using the rules below.
   Done when: a D1 test runs that migration's SQL against sample lines and only the
   obvious ones change.
-- [ ] **4. Return last done.** Add `otherMaintenance` to `GET /api/vehicles/:id`.
+- [x] **4. Return last done.** Add `otherMaintenance` to `GET /api/vehicles/:id`.
   Done when: D1 tests cover no record, the newest record winning regardless of entry
   order, a newest record without mileage, falling back after a delete, and no mixing
   between cars. The home page's `attention` and `nextDue` do not change.
-- [ ] **5. Show the section.** Add Other maintenance below Schedule, plus icons and
+- [x] **5. Show the section.** Add Other maintenance below Schedule, plus icons and
   service history groups for the new services.
   Done when: both cars list all five services, each last done opens its record
   expanded in service history, and a service with no record says "No record yet".
@@ -125,7 +125,7 @@ record id. Date and mileage both come from that one record.
 |---|---|
 | Last done | `Jun 3, 2025 at 21,400 mi`; date only when the record has no mileage |
 | Time since | `Today`, `12 days ago`, `5 months ago`, `1 year 2 months ago`; whole calendar months, zero parts left out |
-| Miles since | current mileage minus the record's, never below 0; left out when either is unknown; `~` when current mileage is an estimate |
+| Miles since | `~9,310 mi since`; current mileage minus the record's, never below 0; left out when either is unknown; `~` when current mileage is an estimate |
 
 ## Testing
 
