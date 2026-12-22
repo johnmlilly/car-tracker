@@ -27,19 +27,22 @@ export function formatInterval(miles: number | null, months: number | null): str
   return `Every ${parts.join(' or ')}`
 }
 
-/** Headline and source line for a vehicle's mileage, e.g. "~61,350 mi". */
+/** Headline for a vehicle's mileage, e.g. "~61,350 mi", with a full and a short source line. */
 export function describeMileage(mileage: MileageSummary | null): {
   headline: string
   detail: string | null
+  source: string | null
 } {
-  if (!mileage) return { headline: 'No mileage logged', detail: null }
+  if (!mileage) return { headline: 'No mileage logged', detail: null, source: null }
   const { latest } = mileage
   if (mileage.milesPerDay === null || mileage.estimate === latest.odometer) {
-    return { headline: formatMiles(latest.odometer), detail: `Logged ${formatDate(latest.date)}` }
+    const logged = `Logged ${formatDate(latest.date)}`
+    return { headline: formatMiles(latest.odometer), detail: logged, source: logged }
   }
   return {
     headline: `~${formatMiles(mileage.estimate)}`,
     detail: `Estimated from ${formatMiles(latest.odometer)} on ${formatDate(latest.date)}`,
+    source: `Estimated from ${formatDate(latest.date)}`,
   }
 }
 

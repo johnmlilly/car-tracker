@@ -12,16 +12,23 @@ import {
   serviceItems,
   serviceRecords,
   services,
+  vehicles,
 } from '../db/schema'
-import { type Db, findVehicle, notFound, parseId } from '../http'
+import { type Db, notFound, parseId } from '../http'
 import { parseServiceRecordInput, reassignClosures } from '../serviceRecord'
 import { prepareServiceRecordInsert } from '../serviceRecordWrite'
+import { vehicleColumns } from '../status'
 
 export const serviceRecordRoutes = new Hono<{ Bindings: Env }>()
 
+async function findVehicle(db: Db, id: number): Promise<ServiceRecordsResponse['vehicle'] | undefined> {
+  const [row] = await db.select(vehicleColumns).from(vehicles).where(eq(vehicles.id, id))
+  return row
+}
+
 async function serviceRecordsView(
   db: Db,
-  vehicle: { id: number; name: string },
+  vehicle: ServiceRecordsResponse['vehicle'],
   today: string,
 ): Promise<ServiceRecordsResponse> {
   const serviceList = await db

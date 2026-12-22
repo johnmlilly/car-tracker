@@ -11,6 +11,8 @@ interface ResponsiveDrawerProps {
   /** Line under the title, e.g. the vehicle or service name. */
   subtitle?: string
   icon: LucideIcon
+  /** Control that opened the drawer; gets focus back on close. */
+  returnFocus?: HTMLElement | null
   children: ReactNode
 }
 
@@ -32,6 +34,7 @@ export function ResponsiveDrawer({
   title,
   subtitle,
   icon,
+  returnFocus,
   children,
 }: ResponsiveDrawerProps) {
   const narrow = useMediaQuery('(max-width: 639px)')
@@ -46,7 +49,10 @@ export function ResponsiveDrawer({
   if (phone) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="max-h-[92svh] bg-surface data-[vaul-drawer-direction=bottom]:max-h-[92svh] data-[vaul-drawer-direction=bottom]:rounded-t-lg">
+        <DrawerContent
+          onCloseAutoFocus={() => returnFocus?.focus()}
+          className="max-h-[92svh] bg-surface data-[vaul-drawer-direction=bottom]:max-h-[92svh] data-[vaul-drawer-direction=bottom]:rounded-t-lg"
+        >
           <Heading icon={icon}>
             <DrawerTitle className={titleClass}>{title}</DrawerTitle>
             <DrawerDescription className={subClass}>{subtitle ?? title}</DrawerDescription>
@@ -60,6 +66,7 @@ export function ResponsiveDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
+        onCloseAutoFocus={() => returnFocus?.focus()}
         className="w-full gap-0 border-line bg-surface shadow-drawer sm:max-w-[440px]"
       >
         <Heading icon={icon}>

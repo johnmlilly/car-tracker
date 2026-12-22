@@ -3,6 +3,7 @@
 **From build-plan:** feature 10
 **Build attempt:** 1
 **Branch:** feature/vehicle-hero-redesign
+**Status:** verified
 
 ## Goal
 
@@ -52,21 +53,21 @@ before the review.
 
 ## Build steps
 
-- [ ] **1. Add the vehicle's schedule model to service history data.** The history
+- [x] **1. Add the vehicle's schedule model to service history data.** The history
   page needs it to decide whether to offer Minder code.
   Done when: a D1 route test shows `GET /api/vehicles/:id/service-records` returning
   the right `scheduleModel` for the Odyssey and the Corolla.
-- [ ] **2. Build the Add menu.** One component for both pages: a bottom sheet under
+- [x] **2. Build the Add menu.** One component for both pages: a bottom sheet under
   640px, a dropdown from 640px up. Receipt goes to the upload page; the rest open the
   existing drawers.
   Done when: every item opens the right place on both vehicles, the Corolla has no
   Minder code item, and the menu works with keyboard and touch.
-- [ ] **3. Rebuild the header.** Move it into `src/VehicleHero.tsx` with the photo,
+- [x] **3. Rebuild the header.** Move it into `src/VehicleHero.tsx` with the photo,
   name, mileage button, source, chips, and the wide-screen Add button and Service
   history link. Remove the four old buttons and the subtitle.
   Done when: it matches the mockup for estimated, logged, and missing mileage, and
   shows no chips when nothing is overdue or due soon.
-- [ ] **4. Add the bottom bar and update service history.** Show the bar on both
+- [x] **4. Add the bottom bar and update service history.** Show the bar on both
   pages under 640px, with the current page marked. Replace the history page's Add
   service button with the Add menu.
   Done when: Schedule and History switch pages, adding from either page refreshes

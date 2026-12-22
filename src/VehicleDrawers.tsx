@@ -15,11 +15,12 @@ import { OdometerForm } from './OdometerForm'
 import { ResponsiveDrawer } from './ResponsiveDrawer'
 import { ServiceForm } from './ServiceForm'
 
-export type VehicleDrawer =
+export type VehicleDrawer = (
   | { kind: 'service' }
   | { kind: 'odometer' }
   | { kind: 'minder' }
   | { kind: 'lastDone'; item: ScheduleItemView }
+) & { returnFocus?: HTMLElement | null }
 
 const RECENT = 5
 
@@ -136,8 +137,8 @@ function ServiceBody({ vehicleId, onSaved, onCancel }: BodyProps) {
 interface VehicleDrawersProps {
   vehicle: { id: number; name: string }
   today: string
-  /** "Estimated now: ..." line for the odometer drawer. */
-  mileageLine: string
+  /** "Estimated now: ..." line for the odometer drawer; the vehicle name when omitted. */
+  mileageLine?: string
   drawer: VehicleDrawer | null
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -166,7 +167,7 @@ export function VehicleDrawers({
       onChanged()
     },
   }
-  const common = { open, onOpenChange }
+  const common = { open, onOpenChange, returnFocus: drawer.returnFocus }
 
   switch (drawer.kind) {
     case 'service':
@@ -177,7 +178,7 @@ export function VehicleDrawers({
       )
     case 'odometer':
       return (
-        <ResponsiveDrawer {...common} title="Log odometer" subtitle={mileageLine} icon={Gauge}>
+        <ResponsiveDrawer {...common} title="Log odometer" subtitle={mileageLine ?? vehicle.name} icon={Gauge}>
           <OdometerBody {...body} />
         </ResponsiveDrawer>
       )
