@@ -49,26 +49,36 @@ export function daysBetween(fromIso: string, toIso: string): number {
 export interface LastDone {
   lastDoneDate: string | null
   lastDoneOdometer: number | null
+  /** Record that supplied `lastDoneDate`; null when the baseline did or it isn't set. */
+  lastDoneRecordId: number | null
 }
 
 /**
  * "Last done" from the one-time baseline and confirmed service records, per
  * dimension: the latest date and the highest odometer. A record without an
- * odometer advances only the date. Entry order doesn't matter.
+ * odometer advances only the date. Entry order doesn't matter. The record id
+ * follows the date: a record wins a tie with the baseline, and the highest id
+ * wins a tie between records.
  */
 export function resolveLastDone(
   baseline: { baselineDate: string | null; baselineOdometer: number | null },
-  records: { date: string; odometer: number | null }[],
+  records: { id: number; date: string; odometer: number | null }[],
 ): LastDone {
   let lastDoneDate = baseline.baselineDate
   let lastDoneOdometer = baseline.baselineOdometer
+  let lastDoneRecordId: number | null = null
   for (const record of records) {
-    if (lastDoneDate === null || record.date > lastDoneDate) lastDoneDate = record.date
+    if (lastDoneDate === null || record.date > lastDoneDate) {
+      lastDoneDate = record.date
+      lastDoneRecordId = record.id
+    } else if (record.date === lastDoneDate && (lastDoneRecordId === null || record.id > lastDoneRecordId)) {
+      lastDoneRecordId = record.id
+    }
     if (record.odometer !== null && (lastDoneOdometer === null || record.odometer > lastDoneOdometer)) {
       lastDoneOdometer = record.odometer
     }
   }
-  return { lastDoneDate, lastDoneOdometer }
+  return { lastDoneDate, lastDoneOdometer, lastDoneRecordId }
 }
 
 export function computeDue(item: IntervalInput): DuePoint {

@@ -1,5 +1,5 @@
 import { ChevronDown, FileText, Wrench } from 'lucide-react'
-import { createElement } from 'react'
+import { createElement, type Ref } from 'react'
 import { Table, TableBody, TableCell, TableFooter, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { ServiceRecordView } from '../shared/api'
@@ -72,12 +72,13 @@ function ReceiptCell({ record, onView }: { record: ServiceRecordView; onView: ()
 interface HistoryRowProps {
   record: ServiceRecordView
   expanded: boolean
+  toggleRef?: Ref<HTMLButtonElement>
   onToggle: () => void
   onViewReceipt: () => void
   onDeleted: () => void
 }
 
-export function HistoryRow({ record, expanded, onToggle, onViewReceipt, onDeleted }: HistoryRowProps) {
+export function HistoryRow({ record, expanded, toggleRef, onToggle, onViewReceipt, onDeleted }: HistoryRowProps) {
   const cost = recordCost(record)
   const detailId = `record-${record.id}-detail`
   const description = record.items
@@ -87,9 +88,10 @@ export function HistoryRow({ record, expanded, onToggle, onViewReceipt, onDelete
   const source = record.source === 'receipt' ? 'From receipt' : record.source === 'import' ? 'Imported' : 'Entered by hand'
 
   return (
-    <li className="border-b border-line">
+    <li className="scroll-mt-4 border-b border-line">
       <div className={cn('flex items-center gap-3 rounded-sm pr-3 hover:bg-surface-2', expanded && 'rounded-b-none bg-surface-2')}>
         <button
+          ref={toggleRef}
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}

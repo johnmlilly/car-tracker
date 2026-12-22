@@ -71,48 +71,66 @@ describe('resolveLastDone', () => {
   const baseline = { baselineDate: '2026-03-01', baselineOdometer: 50000 }
 
   it('is empty with no baseline and no records', () => {
-    expect(resolveLastDone(noBaseline, [])).toEqual({ lastDoneDate: null, lastDoneOdometer: null })
+    expect(resolveLastDone(noBaseline, [])).toEqual({ lastDoneDate: null, lastDoneOdometer: null, lastDoneRecordId: null })
   })
   it('uses the baseline alone', () => {
     expect(resolveLastDone(baseline, [])).toEqual({
       lastDoneDate: '2026-03-01',
       lastDoneOdometer: 50000,
+      lastDoneRecordId: null,
     })
   })
   it('uses records alone, newest date and highest odometer in any order', () => {
     const records = [
-      { date: '2026-09-01', odometer: 58000 },
-      { date: '2026-01-15', odometer: 49000 },
+      { id: 1, date: '2026-09-01', odometer: 58000 },
+      { id: 2, date: '2026-01-15', odometer: 49000 },
     ]
     expect(resolveLastDone(noBaseline, records)).toEqual({
       lastDoneDate: '2026-09-01',
       lastDoneOdometer: 58000,
+      lastDoneRecordId: 1,
     })
   })
   it('prefers a newer record over the baseline', () => {
-    expect(resolveLastDone(baseline, [{ date: '2026-06-01', odometer: 54000 }])).toEqual({
+    expect(resolveLastDone(baseline, [{ id: 7, date: '2026-06-01', odometer: 54000 }])).toEqual({
       lastDoneDate: '2026-06-01',
       lastDoneOdometer: 54000,
+      lastDoneRecordId: 7,
     })
   })
   it('keeps a newer baseline over an older record', () => {
-    expect(resolveLastDone(baseline, [{ date: '2025-12-01', odometer: 47000 }])).toEqual({
+    expect(resolveLastDone(baseline, [{ id: 7, date: '2025-12-01', odometer: 47000 }])).toEqual({
       lastDoneDate: '2026-03-01',
       lastDoneOdometer: 50000,
+      lastDoneRecordId: null,
     })
   })
   it('advances only the date for a record without an odometer', () => {
-    expect(resolveLastDone(baseline, [{ date: '2026-06-01', odometer: null }])).toEqual({
+    expect(resolveLastDone(baseline, [{ id: 7, date: '2026-06-01', odometer: null }])).toEqual({
       lastDoneDate: '2026-06-01',
       lastDoneOdometer: 50000,
+      lastDoneRecordId: 7,
     })
   })
   it('combines a date-only baseline with a record odometer', () => {
     expect(
       resolveLastDone({ baselineDate: '2026-08-01', baselineOdometer: null }, [
-        { date: '2026-05-01', odometer: 52000 },
+        { id: 7, date: '2026-05-01', odometer: 52000 },
       ]),
-    ).toEqual({ lastDoneDate: '2026-08-01', lastDoneOdometer: 52000 })
+    ).toEqual({ lastDoneDate: '2026-08-01', lastDoneOdometer: 52000, lastDoneRecordId: null })
+  })
+  it('names the record when its date ties the baseline', () => {
+    expect(resolveLastDone(baseline, [{ id: 7, date: '2026-03-01', odometer: 50000 }]).lastDoneRecordId).toBe(7)
+  })
+  it('names the highest id when records share the newest date, in any order', () => {
+    const records = [
+      { id: 3, date: '2026-06-01', odometer: 54000 },
+      { id: 9, date: '2026-06-01', odometer: null },
+      { id: 5, date: '2026-06-01', odometer: 54000 },
+      { id: 12, date: '2026-04-01', odometer: 52000 },
+    ]
+    expect(resolveLastDone(baseline, records).lastDoneRecordId).toBe(9)
+    expect(resolveLastDone(baseline, records.toReversed()).lastDoneRecordId).toBe(9)
   })
 })
 

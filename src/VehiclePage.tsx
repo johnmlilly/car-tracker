@@ -107,6 +107,7 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
             <ServiceCard
               key={entry.kind === 'item' ? `item-${entry.item.id}` : `minder-${entry.item.serviceName}`}
               entry={entry}
+              vehicleId={vehicle.id}
               today={data.today}
               onEditLastDone={() => {
                 if (entry.kind === 'item') drawer.show({ kind: 'lastDone', item: entry.item })

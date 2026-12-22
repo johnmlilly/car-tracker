@@ -3,6 +3,7 @@
 **From build-plan:** feature 9
 **Build attempt:** 1
 **Branch:** feature/last-done-links-to-its-record
+**Status:** verified
 
 ## Goal
 
@@ -35,7 +36,7 @@ before the review.
 
 ## Build steps
 
-- [ ] **1. Return the record behind last done.** Extend `resolveLastDone` to take
+- [x] **1. Return the record behind last done.** Extend `resolveLastDone` to take
   record ids and return `lastDoneRecordId`, following the rules in Data /
   contracts. In `worker/status.ts`, replace the `max()` / `groupBy` query with one
   that selects each matching record's id, date, and odometer, and collect all of
@@ -45,14 +46,14 @@ before the review.
   Done when: unit tests cover the selection rules, a D1 route test shows
   `GET /api/vehicles/:id` returning the right id, and existing last done, due, and
   status tests pass with unchanged expected dates and miles.
-- [ ] **2. Open history at a record.** Add `recordParam(search)` to `src/route.ts`
+- [x] **2. Open history at a record.** Add `recordParam(search)` to `src/route.ts`
   with the same strict id check as `vehicleParam` (share one helper). On first
   load, `ServicesPage` starts with the target row expanded, scrolls it into view,
   and focuses its toggle button.
   Done when: `recordParam` tests pass, and opening
   `/vehicles/:id/services?record=<id>` lands on the expanded row, while a missing,
   malformed, or unknown id shows the normal page from the top.
-- [ ] **3. Link the last done line.** In `ServiceCard`, wrap the last done value in
+- [x] **3. Link the last done line.** In `ServiceCard`, wrap the last done value in
   `Link` when `lastDoneRecordId` is set; otherwise keep the plain text.
   Done when: a card whose date came from a record opens that record, a
   baseline-only card and a "Not set" card show plain text, and the edit button

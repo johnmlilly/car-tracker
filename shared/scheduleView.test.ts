@@ -14,6 +14,7 @@ function item(over: Partial<ScheduleItemView>): ScheduleItemView {
     baselineOdometer: null,
     lastDoneDate: null,
     lastDoneOdometer: null,
+    lastDoneRecordId: null,
     nextDueDate: null,
     nextDueMiles: null,
     status: 'unknown',

@@ -23,10 +23,19 @@ export function matchRoute(pathname: string): Route {
   return { name: 'notFound' }
 }
 
+function idParam(search: string, name: string): number | null {
+  const value = new URLSearchParams(search).get(name)
+  return value !== null && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null
+}
+
 /** The `vehicle` query parameter as a vehicle id, e.g. "?vehicle=2" -> 2; null when absent or invalid. */
 export function vehicleParam(search: string): number | null {
-  const value = new URLSearchParams(search).get('vehicle')
-  return value !== null && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null
+  return idParam(search, 'vehicle')
+}
+
+/** The `record` query parameter as a service record id; null when absent or invalid. */
+export function recordParam(search: string): number | null {
+  return idParam(search, 'record')
 }
 
 /** `state` rides on the history entry, e.g. a one-time status message. */
