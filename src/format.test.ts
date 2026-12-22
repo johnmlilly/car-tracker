@@ -15,18 +15,21 @@ describe('format', () => {
   })
   it('describes mileage', () => {
     const latest = { date: '2026-10-15', odometer: 60200 }
-    expect(describeMileage(null)).toEqual({ headline: 'No mileage logged', detail: null })
+    expect(describeMileage(null)).toEqual({ headline: 'No mileage logged', detail: null, source: null })
     expect(describeMileage({ estimate: 60200, latest, milesPerDay: null })).toEqual({
       headline: '60,200 mi',
       detail: 'Logged Oct 15, 2026',
+      source: 'Logged Oct 15, 2026',
     })
     expect(describeMileage({ estimate: 60200, latest, milesPerDay: 0 })).toEqual({
       headline: '60,200 mi',
       detail: 'Logged Oct 15, 2026',
+      source: 'Logged Oct 15, 2026',
     })
     expect(describeMileage({ estimate: 61350, latest, milesPerDay: 50 })).toEqual({
       headline: '~61,350 mi',
       detail: 'Estimated from 60,200 mi on Oct 15, 2026',
+      source: 'Estimated from Oct 15, 2026',
     })
   })
 })

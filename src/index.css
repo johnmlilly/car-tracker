@@ -146,6 +146,12 @@
     line-height: 1.45;
     font-variant-numeric: tabular-nums;
   }
+  /* Keep focused and scrolled-to items clear of the phone bottom bar. */
+  @media (width < 40rem) {
+    html:has([data-vehicle-bar]) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
   h1,
   h2,
   h3 {

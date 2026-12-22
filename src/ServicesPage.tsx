@@ -1,4 +1,4 @@
-import { Plus, Search, Wrench } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import type { ServiceRecordView, ServiceRecordsResponse } from '../shared/api'
 import { formatCents } from '../shared/money'
+import { AddDropdown, type AddMenuProps } from './AddMenu'
 import { formatDate } from './format'
 import {
   filterRecords,
@@ -22,10 +23,10 @@ import {
 import { HistoryRow } from './HistoryRow'
 import { PageShell } from './PageShell'
 import { ReceiptViewer } from './ReceiptViewer'
-import { ResponsiveDrawer } from './ResponsiveDrawer'
 import { recordParam } from './route'
-import { ServiceForm } from './ServiceForm'
 import { useDrawer } from './useDrawer'
+import { VehicleBar } from './VehicleBar'
+import { VehicleDrawers, type VehicleDrawer } from './VehicleDrawers'
 
 function Stats({ records }: { records: ServiceRecordView[] }) {
   const stats = historyStats(records)
@@ -197,20 +198,21 @@ function ServicesContent({
   onChange: () => void
 }) {
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER)
-  const [adding, setAdding] = useState(false)
+  const drawer = useDrawer<VehicleDrawer>()
+  const openDrawer: AddMenuProps['onChoose'] = (kind, returnFocus) => drawer.show({ kind, returnFocus })
+  const { vehicle } = data
 
   return (
     <>
       <section className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-bold sm:text-[32px]">Service history</h1>
-          <p className="mt-0.5 text-sm text-ink-3">{data.vehicle.name} · every service on record, newest first</p>
+          <p className="mt-0.5 text-sm text-ink-3">{vehicle.name} · every service on record, newest first</p>
           {data.records.length > 0 && <Stats records={data.records} />}
         </div>
-        <Button type="button" onClick={() => setAdding(true)}>
-          <Plus aria-hidden />
-          Add service
-        </Button>
+        <div className="hidden sm:block">
+          <AddDropdown vehicle={vehicle} onChoose={openDrawer} align="end" />
+        </div>
       </section>
       {data.records.length === 0 ? (
         <p className="text-ink-3">No services recorded yet.</p>
@@ -225,24 +227,15 @@ function ServicesContent({
           />
         </>
       )}
-      <ResponsiveDrawer
-        open={adding}
-        onOpenChange={setAdding}
-        title="Add service"
-        subtitle={data.vehicle.name}
-        icon={Wrench}
-      >
-        <ServiceForm
-          vehicleId={data.vehicle.id}
-          today={data.today}
-          services={data.services}
-          onCancel={() => setAdding(false)}
-          onSaved={() => {
-            setAdding(false)
-            onChange()
-          }}
-        />
-      </ResponsiveDrawer>
+      <VehicleBar vehicle={vehicle} current="history" onChoose={openDrawer} />
+      <VehicleDrawers
+        vehicle={vehicle}
+        today={data.today}
+        drawer={drawer.value}
+        open={drawer.open}
+        onOpenChange={drawer.setOpen}
+        onChanged={onChange}
+      />
     </>
   )
 }

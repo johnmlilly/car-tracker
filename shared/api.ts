@@ -124,7 +124,7 @@ export interface ServiceRecordView {
 }
 
 export interface ServiceRecordsResponse {
-  vehicle: { id: number; name: string }
+  vehicle: { id: number; name: string; scheduleModel: ScheduleModel }
   today: string
   /** Every tracked service, by name. */
   services: { id: number; name: string }[]

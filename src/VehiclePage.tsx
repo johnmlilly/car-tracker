@@ -1,30 +1,16 @@
-import { ChevronRight, Gauge, Plus, Receipt, ScanLine } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import type { Vehicle, VehicleDetailResponse } from '../shared/api'
+import type { VehicleDetailResponse } from '../shared/api'
 import { gridEntries } from '../shared/scheduleView'
-import { describeMileage, SCHEDULE_LABELS } from './format'
-import { Link } from './Link'
+import type { AddMenuProps } from './AddMenu'
 import { PageShell } from './PageShell'
 import { ServiceCard } from './ServiceCard'
 import { useDrawer } from './useDrawer'
+import { VehicleBar } from './VehicleBar'
 import { VehicleDrawers, type VehicleDrawer } from './VehicleDrawers'
-import { VehiclePhoto } from './VehiclePhoto'
-
-function Odometer({ vehicle }: { vehicle: Vehicle }) {
-  const { mileage } = vehicle
-  if (!mileage) return <p className="my-3 text-ink-3">No mileage logged yet.</p>
-  const { detail } = describeMileage(mileage)
-  return (
-    <p className="my-3 flex flex-wrap items-baseline gap-x-2">
-      <span className="text-[30px] font-bold">{mileage.estimate.toLocaleString('en-US')}</span>
-      <span className="font-semibold text-ink-3">mi</span>
-      {detail && <span className="text-xs text-ink-3">{detail}</span>}
-    </p>
-  )
-}
+import { VehicleHero } from './VehicleHero'
 
 function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onChanged: () => void }) {
   const drawer = useDrawer<VehicleDrawer>()
+  const openDrawer: AddMenuProps['onChoose'] = (kind, returnFocus) => drawer.show({ kind, returnFocus })
   const { vehicle } = data
   const entries = gridEntries(data.items, data.dueItems, vehicle.mileage?.estimate ?? null, data.today)
   const isMinder = vehicle.scheduleModel === 'minder'
@@ -34,62 +20,7 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
 
   return (
     <>
-      <section className="mb-8 grid items-center gap-5 sm:grid-cols-[220px_1fr]">
-        <VehiclePhoto
-          name={vehicle.name}
-          className="aspect-video rounded-lg border border-line sm:aspect-[4/3]"
-        />
-        <div>
-          <h1 className="text-[26px] font-bold sm:text-[32px]">{vehicle.name}</h1>
-          <p className="mt-0.5 text-sm text-ink-3">
-            {SCHEDULE_LABELS[vehicle.scheduleModel]} ·{' '}
-            <Link
-              href={`/vehicles/${vehicle.id}/services`}
-              className="inline-flex items-center font-semibold text-brand-text hover:underline"
-            >
-              Service history
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          </p>
-          <Odometer vehicle={vehicle} />
-          <div className="grid gap-2">
-            <div className="flex flex-wrap gap-2">
-              <Button asChild>
-                <Link href={`/receipts/new?vehicle=${vehicle.id}`}>
-                  <Receipt aria-hidden />
-                  Add receipt
-                </Link>
-              </Button>
-              <Button type="button" onClick={() => drawer.show({ kind: 'service' })}>
-                <Plus aria-hidden />
-                Add service
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => drawer.show({ kind: 'odometer' })}
-              >
-                <Gauge aria-hidden />
-                Log odometer
-              </Button>
-              {isMinder && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => drawer.show({ kind: 'minder' })}
-                >
-                  <ScanLine aria-hidden />
-                  Log Minder code
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+      <VehicleHero vehicle={vehicle} onChoose={openDrawer} />
 
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-lg font-bold">Schedule</h2>
@@ -117,6 +48,7 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
         </ul>
       )}
 
+      <VehicleBar vehicle={vehicle} current="schedule" onChoose={openDrawer} />
       <VehicleDrawers
         vehicle={vehicle}
         today={data.today}

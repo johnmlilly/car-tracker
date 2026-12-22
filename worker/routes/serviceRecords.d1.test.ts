@@ -79,6 +79,16 @@ describe('service record routes against D1', () => {
     ])
   })
 
+  it.each([
+    ['2024 Honda Odyssey', 'minder'],
+    ['2019 Toyota Corolla', 'interval'],
+  ])('returns the schedule model for the %s', async (name, scheduleModel) => {
+    const id = await vehicleId(name)
+    const res = await app.request(`/api/vehicles/${id}/service-records`, {}, env)
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as ServiceRecordsResponse).vehicle).toEqual({ id, name, scheduleModel })
+  })
+
   it('closes only the Minder items covered by a matched line', async () => {
     const odyssey = await vehicleId('2024 Honda Odyssey')
     const oil = await serviceId('Oil and filter change')
