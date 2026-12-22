@@ -36,7 +36,9 @@ spec's manual `curl` done-when.
 **Suggested fix:** Move the count into a small pure helper (for example
 `attentionFor(merged)` in `worker/minder.ts`) with one test covering merged
 overdue, soon, and leftover items. Optional; no behavior change.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The count now lives in
+`statusByVehicle` at `worker/status.ts:214`. The new D1 test only checks that
+attention does not change after a battery record; no test pins the count itself.
 
 ### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
 
@@ -51,7 +53,8 @@ harmless, so the object delete should not decide the response.
 **Suggested fix:** Make the object delete best-effort, as upload cleanup already
 does: `await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => console.error(err))`,
 then return 204.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The uncaught delete is
+now at `worker/routes/receipts.ts:319`. This delta does not touch it.
 
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 
@@ -84,7 +87,9 @@ specified `Cache-Control: private, max-age=3600` header, or the served
 example drop or rename the `receipts` table, or wrap `env.DB` so `prepare`
 throws for `INSERT INTO receipts`), POST a valid JPEG, and assert 500 plus an
 empty `RECEIPTS.list()`. Add the `Cache-Control` assertion to the existing file test.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The rollback branch is
+now at `worker/routes/receipts.ts:127`, and no route test asserts `Cache-Control`
+or forces the insert to fail.
 
 ### F-06 [P3] open - Coding standards still list R2 as planned and omit the D1 test harness
 
@@ -143,4 +148,12 @@ Only `service_id` changes, so no text or amounts are lost.
 matching query as a read-only `SELECT` (item id, description, proposed service)
 and reviews the list. If a wrong line appears, add its word to the spec's
 exclusion list and to `0011` before it is applied. No current requirement is lost.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open at P3, with the live risk
+narrowed. The owner reports a read-only live preview of the rules as they stood
+at c8eb76d: 8 proposed links, all judged correct. Adding `batteries` can only affect
+lines containing that word. On scratch data the current SQL links the one
+reported live line with it (`INTERSTATE BATTERIES GROUP 35 ...`) to Battery and
+leaves `BATTERY CORE` unmatched. The rules still accept accessory lines, so a
+line added after that preview and before the migration is unreviewed. Rerun the
+preview just before applying `0011`; expect 9 links. The live results are
+owner-reported and were not checked by this review.
