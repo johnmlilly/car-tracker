@@ -6,46 +6,42 @@
 
 ## Goal
 
-Group the controls at the top of each vehicle page by what they do, in an obvious
-order on desktop and phone, with the ODO and its source easy to read.
+Make the vehicle page feel like an app: a short header that leads straight to
+what's due, one Add menu instead of four buttons, and a bottom bar on phone for
+moving between the schedule and service history.
 
 ## Design reference
 
-`prototypes/vehicle-hero.html` is the mockup, with switches for car, mileage state,
-width, and theme. `prototypes/theme.css` copies the tokens already in
-`src/index.css`, so there is nothing to port. The owner chose this "grouped by
-purpose" layout on 2026-12-22:
+`prototypes/vehicle-hero.html` is the mockup, with switches for width, car, mileage
+state, due state, and theme. Its schedule cards and history rows are simplified
+stand-ins; the real ones do not change. `prototypes/theme.css` copies the tokens
+already in `src/index.css`, so there is nothing to port.
 
-```text
-[photo]  2024 Honda Odyssey
-         Interval schedule + Maintenance Minder
-
-         ODO
-         ~24,310 mi
-         Estimated from 24,100 mi on Dec 1, 2026
-         [Log odometer]  [Log Minder code]
-         ---------------------------------------
-         SERVICE
-         [Add receipt]  [Add service]
-         Service history >
-```
-
-On phone the photo sits on top and everything else keeps the same order.
+The owner chose this design by interview on 2026-12-22, replacing an earlier
+grouped-buttons layout.
 
 ## In scope
 
-- Two labeled groups: **ODO** (reading, source, Log odometer, and Log Minder code
-  on the Odyssey) and **Service** (Add receipt, Add service, Service history).
-- Service history moves from the subtitle into the Service group.
-- The ODO shows `~` when it is an estimate, with its source line directly below.
+- **Header:** photo beside the name, mileage, mileage source, and overdue / soon
+  chips. On phone it is a compact row with a small photo. The schedule-type line
+  goes away.
+- **Mileage:** a button with a pencil icon that opens Log odometer. An estimate
+  shows `~`.
+- **Add menu:** Receipt, Service, Odometer, Minder code, in that order. Minder code
+  shows only on Minder vehicles. It is a bottom sheet under 640px and a dropdown
+  from 640px up.
+- **Bottom bar, under 640px only:** Schedule, Add, History, on the vehicle page and
+  its service history page.
+- **From 640px up:** an Add button and a Service history link in the header. The
+  service history page gets the same Add button.
+- The Add menu replaces the service history page's Add service button.
 
 ## Out of scope
 
-- Adding, removing, or renaming actions, or changing what they open.
-- Drawers, forms, the schedule grid, and service cards.
-- The home page cards and their ODO.
-- Due or overdue counts in the hero.
-- API, schema, or mileage estimate changes.
+- Home, Receipts, and the top bar. Home keeps its floating Add receipt button.
+- What the drawers and forms contain or how they save.
+- Schedule cards, history rows, stats, and filters.
+- Due status and mileage estimate calculations, schema changes, and migrations.
 
 ## Build loop
 
@@ -56,53 +52,82 @@ before the review.
 
 ## Build steps
 
-- [ ] **1. Move the hero into its own component.** Move the header section and
-  `Odometer` from `src/VehiclePage.tsx` into `src/VehicleHero.tsx`, with the
-  vehicle and a callback for opening drawers as props. Keep the look unchanged.
-  Done when: lint and build pass, and every hero control still opens the same
-  drawer or page.
-- [ ] **2. Build the ODO group.** Show the label, the mileage from
-  `describeMileage`, and its source line, then Log odometer and, for Minder
-  vehicles only, Log Minder code.
-  Done when: an estimate shows `~` and its source, a logged reading shows its date
-  without `~`, and a vehicle with no mileage shows "No mileage logged" with Log
-  odometer still available.
-- [ ] **3. Build the Service group.** Below a divider, show Add receipt and Add
-  service, then the Service history link. Remove that link from the subtitle.
-  Done when: the hero matches the design reference on both vehicles at 390px and
-  1280px wide, in light and dark, with nothing cut off or scrolling sideways at
-  320px.
+- [ ] **1. Add the vehicle's schedule model to service history data.** The history
+  page needs it to decide whether to offer Minder code.
+  Done when: a D1 route test shows `GET /api/vehicles/:id/service-records` returning
+  the right `scheduleModel` for the Odyssey and the Corolla.
+- [ ] **2. Build the Add menu.** One component for both pages: a bottom sheet under
+  640px, a dropdown from 640px up. Receipt goes to the upload page; the rest open the
+  existing drawers.
+  Done when: every item opens the right place on both vehicles, the Corolla has no
+  Minder code item, and the menu works with keyboard and touch.
+- [ ] **3. Rebuild the header.** Move it into `src/VehicleHero.tsx` with the photo,
+  name, mileage button, source, chips, and the wide-screen Add button and Service
+  history link. Remove the four old buttons and the subtitle.
+  Done when: it matches the mockup for estimated, logged, and missing mileage, and
+  shows no chips when nothing is overdue or due soon.
+- [ ] **4. Add the bottom bar and update service history.** Show the bar on both
+  pages under 640px, with the current page marked. Replace the history page's Add
+  service button with the Add menu.
+  Done when: Schedule and History switch pages, adding from either page refreshes
+  that page, the last card or row can scroll clear of the bar, and a
+  `?record=<id>` link still lands on its expanded row.
 
 ## Files / areas
 
-- `src/VehicleHero.tsx` - new
-- `src/VehiclePage.tsx` - use the hero; keep drawer state and the schedule here
-- `src/format.ts` - `describeMileage`, reused as is
+- `shared/api.ts`, `worker/routes/serviceRecords.ts` - `scheduleModel`
+- `worker/routes/serviceRecords.d1.test.ts` - route coverage
+- `src/format.ts`, `src/format.test.ts` - short mileage source
+- `src/VehicleHero.tsx`, `src/AddMenu.tsx`, `src/VehicleBar.tsx` - new
+- `src/VehiclePage.tsx`, `src/ServicesPage.tsx` - use them
+- `src/VehicleDrawers.tsx` - shared by both pages
 
 ## Data / contracts
 
-No data or API changes. Existing destinations stay the same:
+`ServiceRecordsResponse.vehicle` gains `scheduleModel: ScheduleModel`. No other
+response changes.
 
-| Control | Opens |
+| Mileage | Shown | Source line |
+|---|---|---|
+| Estimated | `~24,310 mi` | `Estimated from Dec 1, 2026` |
+| Latest reading | `24,100 mi` | `Logged Dec 1, 2026` |
+| None | `No mileage logged` | none |
+
+Use the same rule as `describeMileage` to tell an estimate from a reading. The home
+cards keep their longer source text.
+
+| Add item | Opens |
 |---|---|
-| Log odometer | odometer drawer |
-| Log Minder code | Minder drawer, only when `scheduleModel` is `minder` |
-| Add receipt | `/receipts/new?vehicle=<id>` |
-| Add service | add service drawer |
-| Service history | `/vehicles/<id>/services` |
+| Receipt | `/receipts/new?vehicle=<id>` |
+| Service | add service drawer |
+| Odometer | odometer drawer |
+| Minder code | Minder drawer |
+
+Chips use the vehicle's existing `attention` counts.
 
 ## Testing
 
-- No new logic, so no new unit tests. `describeMileage` is already covered.
+- Unit (`npm test`): the three mileage states in the table above.
+- D1 route test: `scheduleModel` for both vehicles.
 - No Browser tests command exists, so add no browser suite. Check the built app at
-  320px, 390px, and 1280px in both themes: Odyssey and Corolla, each mileage state,
-  and every control's destination.
+  320px, 390px, and 1280px in both themes: both cars, each mileage state, the menu,
+  every drawer from both pages, and a `?record=<id>` link.
 
 ## Notes for the AI
 
-- Add receipt and Add service stay filled buttons. Log odometer and Log Minder code
-  stay outlined. Use the default button size for all four so they are easier to tap.
-- DOM order matches visual order at every width, so keyboard order does too.
-- Name each group for screen readers from its visible label.
-- Use existing `Button`, `Link`, `VehiclePhoto`, and slate tokens. Add no
-  dependencies.
+- Use the installed shadcn `Drawer` for the phone sheet and `DropdownMenu` for the
+  dropdown. Add no dependencies.
+- Choosing an item closes the phone sheet and opens another drawer. Check that focus,
+  scrolling, and taps still work after that handoff and after the drawer closes.
+- `ResponsiveDrawer` keeps its phone or desktop form while open so rotating the phone
+  does not lose typed input. Don't break that.
+- An open sheet or drawer covers the bottom bar.
+- Pages show the bar once their data loads. Loading, error, and not-found states keep
+  the existing back link.
+- The odometer drawer's subtitle uses mileage, which the history page doesn't load.
+  Show the vehicle name there instead.
+- Add page padding and scroll padding so the bar never hides the last item or the
+  focused control.
+- Mark the current bar item with `aria-current="page"`. The center button needs the
+  accessible name "Add", and the mileage button's name must include the mileage.
+- Use `StatusChip` for the chips, as the home cards do.
