@@ -91,7 +91,7 @@ describe('matchService', () => {
     { id: 9, keywords: ['spark plug'], kind: 'scheduled' as const },
     { id: 12, keywords: ['brake fluid'], kind: 'scheduled' as const },
     { id: 13, keywords: ['new tire', 'tire replacement'], kind: 'other' as const },
-    { id: 14, keywords: ['battery'], kind: 'other' as const },
+    { id: 14, keywords: ['battery', 'batteries'], kind: 'other' as const },
     { id: 15, keywords: ['brake pad', 'rotor', 'brake job'], kind: 'other' as const },
     { id: 16, keywords: ['wiper'], kind: 'other' as const },
   ]
@@ -107,6 +107,7 @@ describe('matchService', () => {
     ['Tire rotations', 3],
     ['Two oil changes, LOFs', 1],
     ['Battery, Duralast Gold', 14],
+    ['INTERSTATE BATTERIES GROUP 35', 14],
     ['Front brake pads and rotors', 15],
     ['4 new tires', 13],
     ['Wiper blades', 16],

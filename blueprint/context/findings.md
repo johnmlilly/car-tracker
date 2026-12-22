@@ -125,3 +125,22 @@ from the overview sentence. No current requirement is lost.
 **Why it matters:** This delta adds `compilerOptions.baseUrl: "."` (plus `paths`) to the solution-style root `tsconfig.json` so the shadcn CLI can find the `@/` alias. TypeScript 6 deprecates `baseUrl`: `npx tsc -p tsconfig.json --noEmit` fails with TS5101 ("Option 'baseUrl' is deprecated..."). `npm run build` (`tsc -b`) does not surface it, but editors load the root config for files outside the referenced projects and report the error, and a later `shadcn add` or TS 7 upgrade inherits a broken option.
 **Suggested fix:** Delete the `"baseUrl": "."` line and keep `"paths": { "@/*": ["./src/*"] }` (paths resolve relative to the config file without `baseUrl` since TS 4.1). No current requirement is lost; `tsconfig.app.json` already carries the alias the build uses.
 **Resolution:**
+
+### F-13 [P3] open - Past-line migration links accessory lines that a user cannot unlink
+
+**File:** migrations/0011_link_other_maintenance.sql:21
+**Found:** 2026-12-22 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The SQL follows the spec's rules exactly, but those rules
+accept lines that are not the service. Run against scratch data, `Key fob
+battery` and `Battery cable` link to Battery, `Wiper fluid` to Wiper blades,
+`Headlight alignment` to Wheel alignment, `Brake pads measured 6mm` to Brake pads
+and rotors, and `New tire warranty` to New tires. If a live record holds such a
+line and it is the newest match, the vehicle page shows a wrong last done. The app
+has no way to edit a record, so undoing it means deleting and re-entering the
+record or running SQL. Whether the live data holds such lines is not known.
+Only `service_id` changes, so no text or amounts are lost.
+**Suggested fix:** Before the remote migration, the owner runs the migration's
+matching query as a read-only `SELECT` (item id, description, proposed service)
+and reviews the list. If a wrong line appears, add its word to the spec's
+exclusion list and to `0011` before it is applied. No current requirement is lost.
+**Resolution:**

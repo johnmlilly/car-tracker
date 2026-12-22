@@ -48,6 +48,7 @@ describe('migrations', () => {
   it('links only obvious past lines to other maintenance', async () => {
     const expected: [string, string | null][] = [
       ['BATTERY, Duralast Gold', 'Battery'],
+      ['INTERSTATE BATTERIES GROUP 35 STANDARD', 'Battery'],
       ['Front brake pads & rotors', 'Brake pads and rotors'],
       ['4 new tires, mount and balance', 'New tires'],
       ['Four wheel alignment', 'Wheel alignment'],

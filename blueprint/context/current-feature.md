@@ -78,7 +78,7 @@ needed because some inspection services also have no schedule item.
 | Service | Keywords | History group |
 |---|---|---|
 | New tires | `new tire`, `tire replacement`, `tire installation`, `tire mounting`, `mount and balance` | Tires |
-| Battery | `battery` | Other |
+| Battery | `battery`, `batteries` | Other |
 | Brake pads and rotors | `brake pad`, `rotor`, `brake job` | Other |
 | Wiper blades | `wiper` | Other |
 | Wheel alignment | `alignment` | Tires |
@@ -88,6 +88,7 @@ needed because some inspection services also have no schedule item.
 | Line | Suggests |
 |---|---|
 | `Battery, Duralast Gold` | Battery |
+| `INTERSTATE BATTERIES GROUP 35` | Battery |
 | `Front brake pads and rotors` | Brake pads and rotors |
 | `4 new tires` | New tires |
 | `Tire rotation` | Tire rotation |

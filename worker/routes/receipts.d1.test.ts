@@ -260,7 +260,7 @@ describe('receipt routes against D1 and R2', () => {
       const id = await uploaded()
       extract.mockResolvedValue({
         ...READ,
-        lineItems: [{ description: 'Battery, Duralast Gold', amountCents: 18_999 }],
+        lineItems: [{ description: 'INTERSTATE BATTERIES GROUP 35', amountCents: 18_999 }],
       })
       await read(id)
       const battery = await env.DB.prepare("SELECT id FROM services WHERE name = 'Battery'").first<{ id: number }>()
