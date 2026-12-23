@@ -1,0 +1,1 @@
+ALTER TABLE `services` ADD `kind` text DEFAULT 'scheduled' NOT NULL;

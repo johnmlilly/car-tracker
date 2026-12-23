@@ -64,11 +64,12 @@ function escapeRegExp(value: string): string {
 /**
  * The one service whose keywords appear in `description` as whole words or
  * phrases (case-insensitive), optionally pluralized with `s` or `es`. Null when
- * no service or more than one matches.
+ * no service or more than one matches. Other-maintenance services count only when
+ * no scheduled service matches, so "Brake pad inspection" stays an inspection.
  */
 export function matchService(
   description: string,
-  services: { id: number; keywords: string[] }[],
+  services: { id: number; keywords: string[]; kind: 'scheduled' | 'other' }[],
 ): number | null {
   const matched = services.filter((service) =>
     service.keywords.some((keyword) =>
@@ -77,5 +78,7 @@ export function matchService(
       ),
     ),
   )
-  return matched.length === 1 ? matched[0].id : null
+  const scheduled = matched.filter((service) => service.kind === 'scheduled')
+  const candidates = scheduled.length ? scheduled : matched
+  return candidates.length === 1 ? candidates[0].id : null
 }

@@ -6,6 +6,8 @@ export type ServiceGroup = (typeof SERVICE_GROUPS)[number]
 const GROUP_OF: Record<string, ServiceGroup> = {
   'Oil and filter change': 'Oil',
   'Tire rotation': 'Tires',
+  'New tires': 'Tires',
+  'Wheel alignment': 'Tires',
   'Engine air filter': 'Filters',
   'Cabin air filter': 'Filters',
   'Brake fluid': 'Fluids',

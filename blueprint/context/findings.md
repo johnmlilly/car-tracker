@@ -36,7 +36,9 @@ spec's manual `curl` done-when.
 **Suggested fix:** Move the count into a small pure helper (for example
 `attentionFor(merged)` in `worker/minder.ts`) with one test covering merged
 overdue, soon, and leftover items. Optional; no behavior change.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The count now lives in
+`statusByVehicle` at `worker/status.ts:214`. The new D1 test only checks that
+attention does not change after a battery record; no test pins the count itself.
 
 ### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
 
@@ -51,7 +53,8 @@ harmless, so the object delete should not decide the response.
 **Suggested fix:** Make the object delete best-effort, as upload cleanup already
 does: `await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => console.error(err))`,
 then return 204.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The uncaught delete is
+now at `worker/routes/receipts.ts:319`. This delta does not touch it.
 
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 
@@ -84,7 +87,9 @@ specified `Cache-Control: private, max-age=3600` header, or the served
 example drop or rename the `receipts` table, or wrap `env.DB` so `prepare`
 throws for `INSERT INTO receipts`), POST a valid JPEG, and assert 500 plus an
 empty `RECEIPTS.list()`. Add the `Cache-Control` assertion to the existing file test.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The rollback branch is
+now at `worker/routes/receipts.ts:127`, and no route test asserts `Cache-Control`
+or forces the insert to fail.
 
 ### F-06 [P3] open - Coding standards still list R2 as planned and omit the D1 test harness
 
@@ -125,3 +130,30 @@ from the overview sentence. No current requirement is lost.
 **Why it matters:** This delta adds `compilerOptions.baseUrl: "."` (plus `paths`) to the solution-style root `tsconfig.json` so the shadcn CLI can find the `@/` alias. TypeScript 6 deprecates `baseUrl`: `npx tsc -p tsconfig.json --noEmit` fails with TS5101 ("Option 'baseUrl' is deprecated..."). `npm run build` (`tsc -b`) does not surface it, but editors load the root config for files outside the referenced projects and report the error, and a later `shadcn add` or TS 7 upgrade inherits a broken option.
 **Suggested fix:** Delete the `"baseUrl": "."` line and keep `"paths": { "@/*": ["./src/*"] }` (paths resolve relative to the config file without `baseUrl` since TS 4.1). No current requirement is lost; `tsconfig.app.json` already carries the alias the build uses.
 **Resolution:**
+
+### F-13 [P3] open - Past-line migration links accessory lines that a user cannot unlink
+
+**File:** migrations/0011_link_other_maintenance.sql:21
+**Found:** 2026-12-22 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The SQL follows the spec's rules exactly, but those rules
+accept lines that are not the service. Run against scratch data, `Key fob
+battery` and `Battery cable` link to Battery, `Wiper fluid` to Wiper blades,
+`Headlight alignment` to Wheel alignment, `Brake pads measured 6mm` to Brake pads
+and rotors, and `New tire warranty` to New tires. If a live record holds such a
+line and it is the newest match, the vehicle page shows a wrong last done. The app
+has no way to edit a record, so undoing it means deleting and re-entering the
+record or running SQL. Whether the live data holds such lines is not known.
+Only `service_id` changes, so no text or amounts are lost.
+**Suggested fix:** Before the remote migration, the owner runs the migration's
+matching query as a read-only `SELECT` (item id, description, proposed service)
+and reviews the list. If a wrong line appears, add its word to the spec's
+exclusion list and to `0011` before it is applied. No current requirement is lost.
+**Resolution:** Re-examined 2026-12-22 at 161e73d: still open at P3, with the live risk
+narrowed. The owner reports a read-only live preview of the rules as they stood
+at c8eb76d: 8 proposed links, all judged correct. Adding `batteries` can only affect
+lines containing that word. On scratch data the current SQL links the one
+reported live line with it (`INTERSTATE BATTERIES GROUP 35 ...`) to Battery and
+leaves `BATTERY CORE` unmatched. The rules still accept accessory lines, so a
+line added after that preview and before the migration is unreviewed. Rerun the
+preview just before applying `0011`; expect 9 links. The live results are
+owner-reported and were not checked by this review.

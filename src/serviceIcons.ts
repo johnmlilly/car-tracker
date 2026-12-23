@@ -1,10 +1,14 @@
 import {
+  BatteryCharging,
   CircleDot,
+  CloudRain,
   Cog,
   Disc,
   Droplet,
   Filter,
+  LifeBuoy,
   type LucideIcon,
+  MoveHorizontal,
   Search,
   Thermometer,
   Wind,
@@ -25,6 +29,11 @@ const ICONS: Record<string, LucideIcon> = {
   'Drive belt inspection': Search,
   'Valve clearance inspection': Search,
   'Timing belt and water pump inspection': Search,
+  'New tires': LifeBuoy,
+  Battery: BatteryCharging,
+  'Brake pads and rotors': Disc,
+  'Wiper blades': CloudRain,
+  'Wheel alignment': MoveHorizontal,
 }
 
 /** Line icon for a tracked service; a wrench for anything else. */

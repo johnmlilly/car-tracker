@@ -1,5 +1,6 @@
 import type { ItemStatus, MileageSummary, Vehicle } from '../shared/api'
 import { formatDate, formatMiles } from '../shared/format'
+import { addMonths, daysBetween } from '../shared/schedule'
 
 export { formatDate, formatMiles }
 
@@ -27,6 +28,10 @@ export function formatInterval(miles: number | null, months: number | null): str
   return `Every ${parts.join(' or ')}`
 }
 
+function isEstimated(mileage: MileageSummary): boolean {
+  return mileage.milesPerDay !== null && mileage.estimate !== mileage.latest.odometer
+}
+
 /** Headline for a vehicle's mileage, e.g. "~61,350 mi", with a full and a short source line. */
 export function describeMileage(mileage: MileageSummary | null): {
   headline: string
@@ -35,7 +40,7 @@ export function describeMileage(mileage: MileageSummary | null): {
 } {
   if (!mileage) return { headline: 'No mileage logged', detail: null, source: null }
   const { latest } = mileage
-  if (mileage.milesPerDay === null || mileage.estimate === latest.odometer) {
+  if (!isEstimated(mileage)) {
     const logged = `Logged ${formatDate(latest.date)}`
     return { headline: formatMiles(latest.odometer), detail: logged, source: logged }
   }
@@ -44,6 +49,29 @@ export function describeMileage(mileage: MileageSummary | null): {
     detail: `Estimated from ${formatMiles(latest.odometer)} on ${formatDate(latest.date)}`,
     source: `Estimated from ${formatDate(latest.date)}`,
   }
+}
+
+function count(n: number, unit: string): string {
+  return `${n} ${unit}${n === 1 ? '' : 's'}`
+}
+
+/** Time since a past date in days, then whole calendar months, e.g. "1 year 2 months ago". */
+export function formatTimeSince(date: string, today: string): string {
+  const days = daysBetween(date, today)
+  if (days <= 0) return 'Today'
+  let months = 0
+  while (addMonths(date, months + 1) <= today) months++
+  if (months === 0) return `${count(days, 'day')} ago`
+  const years = Math.floor(months / 12)
+  const parts = [years && count(years, 'year'), months % 12 && count(months % 12, 'month')]
+  return `${parts.filter(Boolean).join(' ')} ago`
+}
+
+/** Miles driven since an odometer reading, e.g. "~4,200 mi"; null when either side is unknown. */
+export function formatMilesSince(odometer: number | null, mileage: MileageSummary | null): string | null {
+  if (odometer === null || !mileage) return null
+  const miles = formatMiles(Math.max(0, mileage.estimate - odometer))
+  return isEstimated(mileage) ? `~${miles}` : miles
 }
 
 /** Text paired with a status color. */

@@ -145,7 +145,7 @@ receiptRoutes.get('/receipts/:id', async (c) => {
     .where(eq(receipts.id, id))
 
   const serviceList = await db
-    .select({ id: services.id, name: services.name, keywords: services.keywords })
+    .select({ id: services.id, name: services.name, keywords: services.keywords, kind: services.kind })
     .from(services)
     .orderBy(asc(services.name))
   const scheduleModel = row.vehicleId === null ? null : await vehicleModel(db, row.vehicleId)

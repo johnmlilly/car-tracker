@@ -11,7 +11,7 @@ import { todayInEastern } from '../../shared/schedule'
 import { parseBaselineInput } from '../baseline'
 import { scheduleItems, vehicles } from '../db/schema'
 import { notFound, parseId } from '../http'
-import { statusByVehicle, vehicleColumns } from '../status'
+import { otherMaintenance, statusByVehicle, vehicleColumns } from '../status'
 
 export const vehicleRoutes = new Hono<{ Bindings: Env }>()
 
@@ -33,7 +33,13 @@ vehicleRoutes.get('/vehicles/:id', async (c) => {
   if (!row) return c.json(notFound('Vehicle not found'), 404)
 
   const { vehicle, items, dueItems } = (await statusByVehicle(db, [row], today)).get(id)!
-  return c.json<VehicleDetailResponse>({ vehicle, today, items, dueItems })
+  return c.json<VehicleDetailResponse>({
+    vehicle,
+    today,
+    items,
+    dueItems,
+    otherMaintenance: await otherMaintenance(db, id),
+  })
 })
 
 vehicleRoutes.put('/schedule-items/:id/baseline', async (c) => {

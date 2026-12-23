@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
-import type { DueItemView, MileageSummary, ScheduleItemView, Vehicle } from '../shared/api'
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import type { DueItemView, MileageSummary, OtherMaintenanceView, ScheduleItemView, Vehicle } from '../shared/api'
 import { estimateMileage } from '../shared/mileage'
 import { computeDue, computeStatus, resolveLastDone } from '../shared/schedule'
 import { pickNextDue } from '../shared/scheduleView'
@@ -92,6 +92,34 @@ async function recordsByVehicleService(db: Db, vehicleIds: number[]) {
     else map.set(key, [record])
   }
   return map
+}
+
+/** When the vehicle last had each service that has no interval. */
+export async function otherMaintenance(db: Db, vehicleId: number): Promise<OtherMaintenanceView[]> {
+  const list = await db
+    .select({ serviceId: services.id, serviceName: services.name })
+    .from(services)
+    .where(eq(services.kind, 'other'))
+    .orderBy(asc(services.name))
+  const records = await db
+    .select({
+      serviceId: serviceItems.serviceId,
+      recordId: serviceRecords.id,
+      date: serviceRecords.date,
+      odometer: serviceRecords.odometer,
+    })
+    .from(serviceItems)
+    .innerJoin(serviceRecords, eq(serviceRecords.id, serviceItems.serviceRecordId))
+    .innerJoin(services, eq(services.id, serviceItems.serviceId))
+    .where(and(eq(serviceRecords.vehicleId, vehicleId), eq(services.kind, 'other')))
+    .orderBy(desc(serviceRecords.date), desc(serviceRecords.id))
+  return list.map((service) => {
+    const newest = records.find((r) => r.serviceId === service.serviceId)
+    return {
+      ...service,
+      lastDone: newest ? { recordId: newest.recordId, date: newest.date, odometer: newest.odometer } : null,
+    }
+  })
 }
 
 export async function mileageByVehicle(db: Db, vehicleIds: number[], today: string) {

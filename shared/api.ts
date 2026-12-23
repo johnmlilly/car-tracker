@@ -48,6 +48,15 @@ export interface VehicleDetailResponse {
   items: ScheduleItemView[]
   /** Open Minder items for services without a schedule item; empty for interval vehicles. */
   dueItems: DueItemView[]
+  /** Every service without an interval, by name. */
+  otherMaintenance: OtherMaintenanceView[]
+}
+
+export interface OtherMaintenanceView {
+  serviceId: number
+  serviceName: string
+  /** The vehicle's newest record with this service; null when there is none. */
+  lastDone: { recordId: number; date: string; odometer: number | null } | null
 }
 
 export interface DueItemView {
