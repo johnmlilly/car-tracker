@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { ReceiptDetail } from '../shared/api'
+import { centsToInput } from './format'
 import { Link } from './Link'
 import { PageShell } from './PageShell'
 import { navigate } from './route'
@@ -9,18 +10,16 @@ import { Label } from '@/components/ui/label'
 
 const CHOOSE_CODE = 'Choose which Minder code was serviced.'
 
-const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
-
 function initialValues(extraction: NonNullable<ReceiptDetail['extraction']>): ServiceFormValues {
   return {
     date: extraction.date ?? '',
     odometer: extraction.odometer === null ? '' : String(extraction.odometer),
     shop: extraction.shop ?? '',
-    total: dollars(extraction.totalCents),
+    total: centsToInput(extraction.totalCents),
     lines: extraction.lineItems.map((line) => ({
       serviceId: line.suggestedServiceId === null ? '' : String(line.suggestedServiceId),
       description: line.description,
-      amount: dollars(line.amountCents),
+      amount: centsToInput(line.amountCents),
     })),
   }
 }

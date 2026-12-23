@@ -35,15 +35,17 @@ export interface ExtraFieldHelpers {
   clearError: (key: string) => void
 }
 
-interface ServiceFormProps {
+/** `T` is the response body of the submit endpoint. */
+interface ServiceFormProps<T> {
   vehicleId: number
   today: string
   services: { id: number; name: string }[]
-  onSaved: () => void
+  onSaved: (response: T) => void
   /** Prefill; the manual entry form starts blank. */
   initial?: ServiceFormValues
-  /** POST target; defaults to the vehicle's service-records endpoint. */
+  /** Defaults to the vehicle's service-records endpoint. */
   submitUrl?: string
+  submitMethod?: 'POST' | 'PUT'
   submitLabel?: string
   /** Merged into the request body. */
   extraBody?: Record<string, unknown>
@@ -55,6 +57,8 @@ interface ServiceFormProps {
   conflictMessage?: ReactNode
   /** Clear the form and show "Service saved." after saving (manual entry). */
   resetOnSave?: boolean
+  /** Reports when a save starts and ends. */
+  onSavingChange?: (saving: boolean) => void
   /** In a drawer: adds Cancel and pins the actions to the drawer bottom. */
   onCancel?: () => void
 }
@@ -66,21 +70,23 @@ const newLine = (): Line => ({ key: nextKey++, serviceId: '', description: '', a
 
 const ErrorText = FieldError
 
-export function ServiceForm({
+export function ServiceForm<T = unknown>({
   vehicleId,
   today,
   services,
   onSaved,
   initial,
   submitUrl = `/api/vehicles/${vehicleId}/service-records`,
+  submitMethod = 'POST',
   submitLabel = 'Save service',
   extraBody,
   validateExtra,
   renderExtra,
   conflictMessage,
   resetOnSave = true,
+  onSavingChange,
   onCancel,
-}: ServiceFormProps) {
+}: ServiceFormProps<T>) {
   const id = useId()
   const [date, setDate] = useState(initial?.date ?? today)
   const [odometer, setOdometer] = useState(initial?.odometer ?? '')
@@ -152,9 +158,11 @@ export function ServiceForm({
 
   async function save(body: ServiceRecordInput) {
     setSaving(true)
+    onSavingChange?.(true)
     setFormError(null)
-    const result = await submitJson<unknown>(submitUrl, 'POST', { ...body, ...extraBody })
+    const result = await submitJson<T>(submitUrl, submitMethod, { ...body, ...extraBody })
     setSaving(false)
+    onSavingChange?.(false)
     if (result.ok) {
       if (resetOnSave) {
         setDate(today)
@@ -164,7 +172,7 @@ export function ServiceForm({
         setLines([newLine()])
         setSaved(true)
       }
-      onSaved()
+      onSaved(result.data)
     } else if ('fields' in result) {
       setFieldErrors(result.fields)
     } else {

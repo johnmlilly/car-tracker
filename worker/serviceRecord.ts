@@ -134,10 +134,11 @@ export interface CoveringItem {
 }
 
 /**
- * When a record is deleted, the Minder items it closed go to another record
- * that still covers them (same service, dated on or after the code's Eastern
- * date), pointing at that record's lowest-id matching line. Items no other
- * record covers reopen. `others` must exclude the record being deleted.
+ * When a record is deleted or edited to stop covering Minder items it closed,
+ * they go to another record that still covers them (same service, dated on or
+ * after the code's Eastern date), pointing at that record's lowest-id matching
+ * line. Items no other record covers reopen. `others` must exclude the record
+ * being changed.
  */
 export function reassignClosures(
   closed: ClosedDueRow[],
@@ -176,4 +177,31 @@ export function selectDueItemsToClose(
     )
     .map((row) => row.id)
     .sort((a, b) => a - b)
+}
+
+export interface RecordCoverage {
+  date: string
+  serviceIds: (number | null)[]
+}
+
+/**
+ * Minder items an edited record closes, and the ones it no longer covers.
+ * An open item the record already covered before the edit stays open: its code
+ * was logged later that day, after the service.
+ */
+export function planClosures(
+  closed: ClosedDueRow[],
+  open: OpenDueRow[],
+  before: RecordCoverage,
+  after: RecordCoverage,
+): { close: number[]; released: ClosedDueRow[] } {
+  const kept = selectDueItemsToClose(closed, after.serviceIds, after.date)
+  const alreadyCovered = selectDueItemsToClose(open, before.serviceIds, before.date)
+  const newlyCovered = selectDueItemsToClose(open, after.serviceIds, after.date).filter(
+    (id) => !alreadyCovered.includes(id),
+  )
+  return {
+    close: [...kept, ...newlyCovered].sort((a, b) => a - b),
+    released: closed.filter((row) => !kept.includes(row.id)),
+  }
 }

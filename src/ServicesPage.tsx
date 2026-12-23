@@ -1,4 +1,4 @@
-import { ListFilter, Search, X } from 'lucide-react'
+import { ListFilter, Pencil, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,8 +15,9 @@ import { cn } from '@/lib/utils'
 import type { ServiceRecordView, ServiceRecordsResponse } from '../shared/api'
 import { formatCents } from '../shared/money'
 import { AddDropdown, type AddMenuProps } from './AddMenu'
-import { formatDate } from './format'
+import { centsToInput, formatDate } from './format'
 import {
+  editButtonId,
   filterRecords,
   groupByYear,
   HISTORY_COLUMNS,
@@ -29,7 +30,9 @@ import {
 import { HistoryRow } from './HistoryRow'
 import { PageShell } from './PageShell'
 import { ReceiptViewer } from './ReceiptViewer'
+import { ResponsiveDrawer } from './ResponsiveDrawer'
 import { recordParam } from './route'
+import { ServiceForm, type ServiceFormValues } from './ServiceForm'
 import { useDrawer } from './useDrawer'
 import { VehicleBar } from './VehicleBar'
 import { VehicleDrawers, type VehicleDrawer } from './VehicleDrawers'
@@ -146,12 +149,14 @@ function Records({
   records,
   targetId,
   onClear,
+  onEdit,
   onChanged,
 }: {
   records: ServiceRecordView[]
   /** Record to open and scroll to when the list first appears. */
   targetId: number | null
   onClear: () => void
+  onEdit: (record: ServiceRecordView) => void
   onChanged: () => void
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set(targetId === null ? [] : [targetId]))
@@ -218,6 +223,7 @@ function Records({
                 toggleRef={record.id === targetId ? targetToggle : undefined}
                 onToggle={() => toggle(record.id)}
                 onViewReceipt={() => viewer.show(record)}
+                onEdit={() => onEdit(record)}
                 onDeleted={onChanged}
               />
             ))}
@@ -240,25 +246,99 @@ function Records({
   )
 }
 
+const HEADING_ID = 'service-history-heading'
+
+function formValues(record: ServiceRecordView): ServiceFormValues {
+  return {
+    date: record.date,
+    odometer: record.odometer === null ? '' : String(record.odometer),
+    shop: record.shop ?? '',
+    total: centsToInput(record.totalCents),
+    lines: record.items.map((item) => ({
+      serviceId: item.serviceId === null ? '' : String(item.serviceId),
+      description: item.description,
+      amount: centsToInput(item.amountCents),
+    })),
+  }
+}
+
+function EditServiceDrawer({
+  data,
+  record,
+  open,
+  onOpenChange,
+  onSaved,
+}: {
+  data: ServiceRecordsResponse
+  record: ServiceRecordView | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Gets the vehicle's records as they stand after the edit. */
+  onSaved: (data: ServiceRecordsResponse) => void
+}) {
+  const [saving, setSaving] = useState(false)
+  if (!record) return null
+  const close = () => onOpenChange(false)
+  return (
+    <ResponsiveDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      busy={saving}
+      // The edit can move the row, or drop it from a filtered list.
+      returnFocus={() =>
+        document.getElementById(editButtonId(record.id)) ?? document.getElementById(HEADING_ID)
+      }
+      title="Edit service"
+      subtitle={`${data.vehicle.name} · ${formatDate(record.date)}`}
+      icon={Pencil}
+    >
+      <ServiceForm<ServiceRecordsResponse>
+        key={record.id}
+        vehicleId={data.vehicle.id}
+        today={data.today}
+        services={data.services}
+        initial={formValues(record)}
+        submitUrl={`/api/service-records/${record.id}`}
+        submitMethod="PUT"
+        submitLabel="Save changes"
+        resetOnSave={false}
+        onSavingChange={setSaving}
+        onSaved={(saved) => {
+          close()
+          onSaved(saved)
+        }}
+        onCancel={close}
+      />
+    </ResponsiveDrawer>
+  )
+}
+
 function ServicesContent({
   data,
   targetId,
   onChange,
+  onReplace,
 }: {
   data: ServiceRecordsResponse
   targetId: number | null
+  /** Refetch the page. */
   onChange: () => void
+  /** Show newer data without a refetch. */
+  onReplace: (data: ServiceRecordsResponse) => void
 }) {
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER)
   const drawer = useDrawer<VehicleDrawer>()
   const openDrawer: AddMenuProps['onChoose'] = (kind, returnFocus) => drawer.show({ kind, returnFocus })
+  const editor = useDrawer<ServiceRecordView>()
   const { vehicle } = data
 
   return (
     <>
       <section className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold sm:text-[32px]">Service history</h1>
+          <h1 id={HEADING_ID} tabIndex={-1} className="text-[26px] font-bold outline-none sm:text-[32px]">
+            Service history
+          </h1>
           <p className="mt-0.5 text-sm text-ink-3">{vehicle.name} · every service on record, newest first</p>
           {data.records.length > 0 && <Stats records={data.records} />}
         </div>
@@ -275,11 +355,19 @@ function ServicesContent({
             records={filterRecords(data.records, filter)}
             targetId={targetId}
             onClear={() => setFilter(NO_FILTER)}
+            onEdit={editor.show}
             onChanged={onChange}
           />
         </>
       )}
       <VehicleBar vehicle={vehicle} current="history" onChoose={openDrawer} />
+      <EditServiceDrawer
+        data={data}
+        record={editor.value}
+        open={editor.open}
+        onOpenChange={editor.setOpen}
+        onSaved={onReplace}
+      />
       <VehicleDrawers
         vehicle={vehicle}
         today={data.today}
@@ -302,7 +390,9 @@ export function ServicesPage({ id }: { id: number }) {
       backHref={`/vehicles/${id}`}
       backLabel="Schedule"
     >
-      {(data, refresh) => <ServicesContent data={data} targetId={targetId} onChange={refresh} />}
+      {(data, refresh, replace) => (
+        <ServicesContent data={data} targetId={targetId} onChange={refresh} onReplace={replace} />
+      )}
     </PageShell>
   )
 }

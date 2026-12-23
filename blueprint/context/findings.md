@@ -108,21 +108,6 @@ object then row on create, row then object on delete; D1/R2 route tests use
 `startPlatform()` in `*.d1.test.ts` files, covered by `tsconfig.d1test.json`.
 **Resolution:**
 
-### F-08 [P3] open - Overview promises Edit on history rows; spec puts Edit out of scope
-
-**File:** blueprint/context/project-overview.md:243
-**Found:** 2026-11-13 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The service history passage rewritten in this delta says a
-row "expands to its line items with amounts, Edit, and Delete". The spec's Out of
-scope section says there is no update endpoint, ships Delete only, and asks for
-Edit to be recorded as a follow-up. No follow-up exists in `build-plan.md`, so a
-later feature reading the overview could assume Edit shipped or treat it as
-already planned.
-**Suggested fix:** Either add an "Edit a service record" follow-up line to
-`blueprint/build-plan.md` and mark the overview passage as planned, or drop "Edit"
-from the overview sentence. No current requirement is lost.
-**Resolution:**
-
 ### F-12 [P3] open - Root tsconfig adds a deprecated `baseUrl` that errors under TypeScript 6
 
 **File:** tsconfig.json:10
@@ -157,3 +142,50 @@ leaves `BATTERY CORE` unmatched. The rules still accept accessory lines, so a
 line added after that preview and before the migration is unreviewed. Rerun the
 preview just before applying `0011`; expect 9 links. The live results are
 owner-reported and were not checked by this review.
+Re-examined 2026-12-23 at ce03829: still open, with a smaller impact. The app can now
+edit a record, so a wrongly linked line can be set to Other (not tracked) from service
+history without SQL or re-entry. The migration rules are unchanged.
+
+### F-18 [P3] open - Odometer, Minder, and last done drawers can still be dismissed during a save
+
+**File:** src/VehicleDrawers.tsx:193
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Only the edit and add-service drawers pass `busy`. The other three share
+one open state with add-service, so a late save closes whichever of them is open by then.
+Reproduced in the built app at 1280px and 390px with `POST` delayed 6 seconds: save an
+odometer reading, press Escape, open Add service, and type a shop. When the reading
+finishes, the service drawer closes and the typing is gone. A dismissed save that fails
+shows no error. The Minder and last done drawers use the same path (read, not run). This
+predates the feature, needs a slow connection, and does not change saved data.
+**Suggested fix:** Give `OdometerForm`, `MinderForm`, and `BaselineForm` the same
+`onSavingChange` prop, and pass `busy` to all four drawers in `VehicleDrawers`.
+**Resolution:**
+
+### F-19 [P3] open - Typing in the service form during a save is dropped
+
+**File:** src/ServiceForm.tsx:159
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The buttons are disabled while a save runs, but the fields still accept
+input. The request already holds the earlier values. Reproduced in the built app at both
+widths with `PUT` delayed 5 seconds: save the shop as `Second`, then change it to another
+name before the save finishes. The drawer closes with `Second` saved and no message. It
+needs a slow connection, and the row shows the saved value afterward. The form behaved
+this way before the feature.
+**Suggested fix:** Block input while `saving`, for example by wrapping the fields in
+`<fieldset disabled={saving}>`, and check that focus returns to a sensible field after an error.
+**Resolution:**
+
+### F-20 [P3] open - A failed background refresh discards an open edit form
+
+**File:** src/api.ts:92
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `refresh` keeps the current data on screen while it loads, but a failed
+refresh switches the page to its error state. That unmounts the page content, including an
+open drawer. Reproduced in the built app at both widths: delete one record, open Edit on
+another while the list reloads, and type. When that reload fails, the drawer and the typing
+are replaced by "Couldn't load service history." It needs a failed request inside that short
+window, and no saved data changes. The hook behaved this way before; the edit form is one
+more place where typing can be lost.
+**Suggested fix:** When a refresh fails and data is already on screen, keep that data and show
+a small "Couldn't refresh" message with a retry instead of the full error panel.
+**Resolution:**

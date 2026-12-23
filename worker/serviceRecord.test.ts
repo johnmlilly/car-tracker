@@ -3,6 +3,7 @@ import { MAX_CENTS } from '../shared/money'
 import {
   MAX_LINE_ITEMS,
   parseServiceRecordInput,
+  planClosures,
   reassignClosures,
   selectDueItemsToClose,
 } from './serviceRecord'
@@ -154,6 +155,46 @@ describe('selectDueItemsToClose', () => {
 
   it('returns nothing with no open rows', () => {
     expect(selectDueItemsToClose([], [10], '2026-12-01')).toEqual([])
+  })
+})
+
+describe('planClosures', () => {
+  const OIL = 10
+  const TIRES = 20
+  const nov1 = '2026-11-01T15:00:00.000Z'
+  const oil = { id: 1, serviceId: OIL, loggedAt: nov1 }
+  const tires = { id: 2, serviceId: TIRES, loggedAt: nov1 }
+  const before = { date: '2026-11-05', serviceIds: [OIL] }
+
+  it('keeps an item the edited record still covers', () => {
+    expect(planClosures([oil], [], before, { date: '2026-11-01', serviceIds: [null, OIL] })).toEqual({
+      close: [1],
+      released: [],
+    })
+  })
+
+  it('releases an item when its service is removed or the date moves before the code', () => {
+    expect(planClosures([oil], [], before, { ...before, serviceIds: [TIRES] })).toEqual({
+      close: [],
+      released: [oil],
+    })
+    expect(planClosures([oil], [], before, { ...before, date: '2026-10-31' })).toEqual({
+      close: [],
+      released: [oil],
+    })
+  })
+
+  it('closes an open item covered only because of the edit', () => {
+    expect(planClosures([oil], [tires], before, { ...before, serviceIds: [OIL, TIRES] })).toEqual({
+      close: [1, 2],
+      released: [],
+    })
+    expect(planClosures([], [oil], { ...before, date: '2026-10-31' }, before).close).toEqual([1])
+  })
+
+  it('leaves an open item the record already covered open', () => {
+    const sameDay = { date: '2026-11-01', serviceIds: [OIL] }
+    expect(planClosures([], [oil], sameDay, sameDay)).toEqual({ close: [], released: [] })
   })
 })
 

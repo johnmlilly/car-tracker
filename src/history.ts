@@ -102,3 +102,6 @@ export function recordServices(record: ServiceRecordView): string[] {
 
 /** Desktop history columns: date, work, shop, miles, cost (the receipt cell sits beside them). */
 export const HISTORY_COLUMNS = 'md:grid-cols-[84px_minmax(0,1fr)_150px_84px_84px]'
+
+/** Finds a record's Edit button after an edit moves its row, which remounts it. */
+export const editButtonId = (recordId: number) => `edit-record-${recordId}`

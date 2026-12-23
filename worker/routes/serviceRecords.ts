@@ -1,22 +1,17 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import type { ErrorResponse, ServiceRecordView, ServiceRecordsResponse } from '../../shared/api'
 import { todayInEastern } from '../../shared/schedule'
-import {
-  dueItems,
-  minderLogs,
-  odometerLogs,
-  receipts,
-  serviceItems,
-  serviceRecords,
-  services,
-  vehicles,
-} from '../db/schema'
+import { receipts, serviceItems, serviceRecords, services, vehicles } from '../db/schema'
 import { type Db, notFound, parseId } from '../http'
-import { parseServiceRecordInput, reassignClosures } from '../serviceRecord'
-import { prepareServiceRecordInsert } from '../serviceRecordWrite'
+import { parseServiceRecordInput } from '../serviceRecord'
+import {
+  prepareDetailsDelete,
+  prepareServiceRecordInsert,
+  prepareServiceRecordUpdate,
+} from '../serviceRecordWrite'
 import { vehicleColumns } from '../status'
 
 export const serviceRecordRoutes = new Hono<{ Bindings: Env }>()
@@ -127,6 +122,32 @@ serviceRecordRoutes.post('/vehicles/:id/service-records', async (c) => {
   return c.json<ServiceRecordsResponse>(await serviceRecordsView(db, vehicle, today), 201)
 })
 
+serviceRecordRoutes.put('/service-records/:id', async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (id === null) return c.json(notFound('Service record not found'), 404)
+
+  const today = todayInEastern(new Date())
+  const body: unknown = await c.req.json().catch(() => undefined)
+  const parsed = parseServiceRecordInput(body, today)
+  const invalid = (fields: Record<string, string>) =>
+    c.json<ErrorResponse>({ error: { message: 'Invalid service record', fields } }, 400)
+  if (!parsed.ok) return invalid(parsed.fields)
+
+  const db = drizzle(c.env.DB)
+  const [record] = await db
+    .select({ id: serviceRecords.id, date: serviceRecords.date, vehicleId: serviceRecords.vehicleId })
+    .from(serviceRecords)
+    .where(eq(serviceRecords.id, id))
+  const vehicle = record && (await findVehicle(db, record.vehicleId))
+  if (!vehicle) return c.json(notFound('Service record not found'), 404)
+
+  const prepared = await prepareServiceRecordUpdate(db, record, parsed.value)
+  if (!prepared.ok) return invalid(prepared.fields)
+  await db.batch(prepared.statements)
+
+  return c.json<ServiceRecordsResponse>(await serviceRecordsView(db, vehicle, today))
+})
+
 serviceRecordRoutes.delete('/service-records/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (id === null) return c.json(notFound('Service record not found'), 404)
@@ -138,51 +159,10 @@ serviceRecordRoutes.delete('/service-records/:id', async (c) => {
     .where(eq(serviceRecords.id, id))
   if (!record) return c.json(notFound('Service record not found'), 404)
 
-  // Minder items this record closed, and other records' lines that could take them over.
-  const closed = await db
-    .select({ id: dueItems.id, serviceId: dueItems.serviceId, loggedAt: minderLogs.loggedAt })
-    .from(dueItems)
-    .innerJoin(serviceItems, eq(serviceItems.id, dueItems.closedByServiceItemId))
-    .innerJoin(minderLogs, eq(minderLogs.id, dueItems.minderLogId))
-    .where(eq(serviceItems.serviceRecordId, id))
-  const others = closed.length
-    ? await db
-        .select({ id: serviceItems.id, serviceId: serviceItems.serviceId, date: serviceRecords.date })
-        .from(serviceItems)
-        .innerJoin(serviceRecords, eq(serviceRecords.id, serviceItems.serviceRecordId))
-        .where(
-          and(
-            eq(serviceRecords.vehicleId, record.vehicleId),
-            ne(serviceRecords.id, id),
-            isNotNull(serviceItems.serviceId),
-          ),
-        )
-    : []
-  const reassigned = reassignClosures(
-    closed,
-    others.map((o) => ({ ...o, serviceId: o.serviceId! })),
-  )
-
-  const itemIds = db
-    .select({ id: serviceItems.id })
-    .from(serviceItems)
-    .where(eq(serviceItems.serviceRecordId, id))
-  // FK-safe order: release this record's Minder closures (handing covered items
-  // to another record), then remove children, then the record.
-  const statements: BatchItem<'sqlite'>[] = [
-    db
-      .update(dueItems)
-      .set({ closedByServiceItemId: null })
-      .where(inArray(dueItems.closedByServiceItemId, itemIds)),
-    ...reassigned.map((r) =>
-      db
-        .update(dueItems)
-        .set({ closedByServiceItemId: r.closedByServiceItemId })
-        .where(and(eq(dueItems.id, r.dueItemId), isNull(dueItems.closedByServiceItemId))),
-    ),
-    db.delete(odometerLogs).where(eq(odometerLogs.serviceRecordId, id)),
-    db.delete(serviceItems).where(eq(serviceItems.serviceRecordId, id)),
-  ]
+  const statements: BatchItem<'sqlite'>[] = await prepareDetailsDelete(db, {
+    id,
+    vehicleId: record.vehicleId,
+  })
   // A record confirmed from a receipt sends that receipt back to review.
   if (record.receiptId !== null) {
     statements.push(
