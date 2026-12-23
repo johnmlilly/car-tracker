@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash ebff31a618654aab5fbce1e1ab4d9ac54463479adc63267559decc2a69734580 -->
+<!-- blueprint:source-hash 4b3ec6103d65c75bdb426b7cc51d3e238bd54c2d72ed64b2f2e864dae38169ea -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
