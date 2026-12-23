@@ -1,4 +1,5 @@
 import { Gauge, History, ScanLine, Wrench } from 'lucide-react'
+import { useState } from 'react'
 import type {
   MinderResponse,
   OdometerResponse,
@@ -117,7 +118,12 @@ function MinderBody({ vehicleId, onSaved, onCancel, onChanged }: BodyProps) {
 }
 
 /** Loads the service list, then shows the add-service form. */
-function ServiceBody({ vehicleId, onSaved, onCancel }: BodyProps) {
+function ServiceBody({
+  vehicleId,
+  onSaved,
+  onCancel,
+  onSavingChange,
+}: BodyProps & { onSavingChange: (saving: boolean) => void }) {
   const { state, retry } = useApi<ServiceRecordsResponse>(
     `/api/vehicles/${vehicleId}/service-records`,
   )
@@ -128,6 +134,7 @@ function ServiceBody({ vehicleId, onSaved, onCancel }: BodyProps) {
       vehicleId={vehicleId}
       today={state.data.today}
       services={state.data.services}
+      onSavingChange={onSavingChange}
       onSaved={onSaved}
       onCancel={onCancel}
     />
@@ -156,6 +163,7 @@ export function VehicleDrawers({
   onOpenChange,
   onChanged,
 }: VehicleDrawersProps) {
+  const [savingService, setSavingService] = useState(false)
   if (!drawer) return null
   const close = () => onOpenChange(false)
   const body: BodyProps = {
@@ -172,8 +180,14 @@ export function VehicleDrawers({
   switch (drawer.kind) {
     case 'service':
       return (
-        <ResponsiveDrawer {...common} title="Add service" subtitle={vehicle.name} icon={Wrench}>
-          <ServiceBody {...body} />
+        <ResponsiveDrawer
+          {...common}
+          busy={savingService}
+          title="Add service"
+          subtitle={vehicle.name}
+          icon={Wrench}
+        >
+          <ServiceBody {...body} onSavingChange={setSavingService} />
         </ResponsiveDrawer>
       )
     case 'odometer':

@@ -276,12 +276,14 @@ function EditServiceDrawer({
   /** Gets the vehicle's records as they stand after the edit. */
   onSaved: (data: ServiceRecordsResponse) => void
 }) {
+  const [saving, setSaving] = useState(false)
   if (!record) return null
   const close = () => onOpenChange(false)
   return (
     <ResponsiveDrawer
       open={open}
       onOpenChange={onOpenChange}
+      busy={saving}
       // The edit can move the row, or drop it from a filtered list.
       returnFocus={() =>
         document.getElementById(editButtonId(record.id)) ?? document.getElementById(HEADING_ID)
@@ -300,6 +302,7 @@ function EditServiceDrawer({
         submitMethod="PUT"
         submitLabel="Save changes"
         resetOnSave={false}
+        onSavingChange={setSaving}
         onSaved={(saved) => {
           close()
           onSaved(saved)

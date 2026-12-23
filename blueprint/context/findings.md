@@ -230,7 +230,7 @@ Closed 2026-12-23 at 3c3708f by /audit independent. In a new scratch copy, passi
 for `released`, dropping the vehicle filter from `openDueItems`, dropping it from
 `loadClosures`, and running the statements one at a time each failed a test.
 
-### F-17 [P2] open - Dismissing the edit drawer during a save can lose the next edit
+### F-17 [P2] fixed - Dismissing the edit drawer during a save can lose the next edit
 
 **File:** src/ServicesPage.tsx:303
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -249,4 +249,8 @@ It needs a slow connection and a dismissed drawer.
 way Cancel already is. For example, have `ServiceForm` report its saving state and skip
 `onOpenChange(false)` until it ends. The add-service drawer closes the same way and can
 share the fix. No current requirement is lost.
-**Resolution:**
+**Resolution:** Repaired 2026-12-23: the edit and add-service drawers ignore close requests
+while a save runs. With saves delayed 3.5 seconds, Escape, the close button, a tap outside,
+and a phone swipe left both drawers open at 1280px and 390px. A failed edit showed its error
+and kept the typed values. With no save running, the edit drawer still closes by Escape, a
+tap outside at 1280px, and a swipe at 390px.

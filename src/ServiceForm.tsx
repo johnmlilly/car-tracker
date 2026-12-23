@@ -57,6 +57,8 @@ interface ServiceFormProps<T> {
   conflictMessage?: ReactNode
   /** Clear the form and show "Service saved." after saving (manual entry). */
   resetOnSave?: boolean
+  /** Reports when a save starts and ends. */
+  onSavingChange?: (saving: boolean) => void
   /** In a drawer: adds Cancel and pins the actions to the drawer bottom. */
   onCancel?: () => void
 }
@@ -82,6 +84,7 @@ export function ServiceForm<T = unknown>({
   renderExtra,
   conflictMessage,
   resetOnSave = true,
+  onSavingChange,
   onCancel,
 }: ServiceFormProps<T>) {
   const id = useId()
@@ -155,9 +158,11 @@ export function ServiceForm<T = unknown>({
 
   async function save(body: ServiceRecordInput) {
     setSaving(true)
+    onSavingChange?.(true)
     setFormError(null)
     const result = await submitJson<T>(submitUrl, submitMethod, { ...body, ...extraBody })
     setSaving(false)
+    onSavingChange?.(false)
     if (result.ok) {
       if (resetOnSave) {
         setDate(today)

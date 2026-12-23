@@ -7,6 +7,8 @@ import { useMediaQuery } from './useMediaQuery'
 interface ResponsiveDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Keeps the drawer open while a save runs, so its result can't land on a later drawer. */
+  busy?: boolean
   title: string
   /** Line under the title, e.g. the vehicle or service name. */
   subtitle?: string
@@ -31,6 +33,7 @@ function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNo
 export function ResponsiveDrawer({
   open,
   onOpenChange,
+  busy = false,
   title,
   subtitle,
   icon,
@@ -42,6 +45,9 @@ export function ResponsiveDrawer({
   // the form and drop unsaved input (e.g. rotating an iPhone mid-entry).
   const [phone, setPhone] = useState(narrow)
   if (!open && phone !== narrow) setPhone(narrow)
+  const requestOpenChange = (next: boolean) => {
+    if (!busy) onOpenChange(next)
+  }
   const restoreFocus = () =>
     (typeof returnFocus === 'function' ? returnFocus() : returnFocus)?.focus()
   const titleClass = 'text-xl font-bold text-ink'
@@ -50,7 +56,7 @@ export function ResponsiveDrawer({
 
   if (phone) {
     return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
+      <Drawer open={open} onOpenChange={requestOpenChange} dismissible={!busy}>
         <DrawerContent
           onCloseAutoFocus={restoreFocus}
           className="max-h-[92svh] bg-surface data-[vaul-drawer-direction=bottom]:max-h-[92svh] data-[vaul-drawer-direction=bottom]:rounded-t-lg"
@@ -65,7 +71,7 @@ export function ResponsiveDrawer({
     )
   }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={requestOpenChange}>
       <SheetContent
         side="right"
         onCloseAutoFocus={restoreFocus}
