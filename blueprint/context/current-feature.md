@@ -41,7 +41,7 @@ before the review.
 - [ ] **1. Store renewals and compute status.** Add the `renewals` table and
   `vehicles.emissions_required`, and pure status functions in `shared/renewals.ts`.
   Done when: the migration applies in the D1 harness with both cars set to emissions
-  required, and unit tests cover the status table below.
+  not required, and unit tests cover the status table below.
 - [ ] **2. Return renewals.** Add `renewals` to `GET /api/vehicles/:id`, and
   `nextExpiration` plus the new counts to every `Vehicle`. Move the count into a pure
   helper with a unit test.
@@ -91,8 +91,9 @@ before the review.
 Unique on `vehicle_id`, `kind`, `expires_on`. The latest `expires_on` for a car and
 kind is current; the rest are history.
 
-**`vehicles.emissions_required`**: boolean, not null, default true. Turning it off
-keeps emissions entries, so turning it back on restores them.
+**`vehicles.emissions_required`**: boolean, not null, default false, because neither car
+needs emissions today. Turning it on makes emissions a normal renewal. Turning it off
+keeps its entries, so turning it back on restores them.
 
 **Status**, using the server's Eastern date
 
@@ -181,7 +182,7 @@ POST fields:
 | Row | Name, status chip, and `Expires Jun 14, 2027`; inspection shows `Expires Jun 2027`; past dates say `Expired` |
 | Unset row | "Not set" and a **Set date** button |
 | Set row | **Renew** button |
-| Not required | "Not required", with a control to mark it required again |
+| Not required | "Not required", with a control to mark it required; both cars start this way |
 | Drawer | Expiration, Cost (optional), Photo or PDF (optional), Save; then current and past entries with cost, a View file link, and Delete with confirm |
 | Emissions drawer | also has a "Not required for this car" button that saves right away and closes the drawer |
 | Home card | `Next expiration`, kind, and date, with a chip when soon or overdue; "No expiration dates set" when there are none |
@@ -204,7 +205,8 @@ POST fields:
   delete when the file delete fails, and falling back to the previous date after
   deleting the current one.
 - No Browser tests command exists, so add no browser suite. Check the built app at
-  320px, 390px, and 1280px in both themes, with dates unset, ok, soon, and overdue.
+  320px, 390px, and 1280px in both themes, with dates unset, ok, soon, and overdue,
+  and emissions both not required and required.
   iPhone Safari's month picker and camera need a check on the real phone.
 
 ## Notes for the AI
@@ -222,11 +224,8 @@ POST fields:
 
 ## Open questions
 
-Neither blocks the build.
+This does not block the build.
 
 - **Counts:** the plan doesn't say whether renewals join the soon and overdue counts.
   This spec adds them, because home would otherwise say "Nothing due" with an expired
   registration.
-- **DMV facts:** the plan still has a TODO to confirm which cars need emissions and
-  that registration depends on it. Both start as required and can be changed in the
-  app.
