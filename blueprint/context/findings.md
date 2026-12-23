@@ -230,7 +230,7 @@ Closed 2026-12-23 at 3c3708f by /audit independent. In a new scratch copy, passi
 for `released`, dropping the vehicle filter from `openDueItems`, dropping it from
 `loadClosures`, and running the statements one at a time each failed a test.
 
-### F-17 [P2] fixed - Dismissing the edit drawer during a save can lose the next edit
+### F-17 [P2] closed - Dismissing the edit drawer during a save can lose the next edit
 
 **File:** src/ServicesPage.tsx:303
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -254,3 +254,53 @@ while a save runs. With saves delayed 3.5 seconds, Escape, the close button, a t
 and a phone swipe left both drawers open at 1280px and 390px. A failed edit showed its error
 and kept the typed values. With no save running, the edit drawer still closes by Escape, a
 tap outside at 1280px, and a swipe at 390px.
+Closed 2026-12-23 at 5b8b667 by /audit independent. Rerun in the built app with saves
+delayed: Escape, the close button, a tap outside, and a phone swipe left the edit drawer
+open at 1280px and 390px, and it closed with the saved values once the save finished. A
+failed save showed its error, kept the typed values, and could then be dismissed. The
+add-service drawer stayed open for Escape and a tap outside at both widths. No new defect
+from the repair was found. F-18 to F-20 are separate paths that this repair did not cause.
+
+### F-18 [P3] open - Odometer, Minder, and last done drawers can still be dismissed during a save
+
+**File:** src/VehicleDrawers.tsx:193
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Only the edit and add-service drawers pass `busy`. The other three share
+one open state with add-service, so a late save closes whichever of them is open by then.
+Reproduced in the built app at 1280px and 390px with `POST` delayed 6 seconds: save an
+odometer reading, press Escape, open Add service, and type a shop. When the reading
+finishes, the service drawer closes and the typing is gone. A dismissed save that fails
+shows no error. The Minder and last done drawers use the same path (read, not run). This
+predates the feature, needs a slow connection, and does not change saved data.
+**Suggested fix:** Give `OdometerForm`, `MinderForm`, and `BaselineForm` the same
+`onSavingChange` prop, and pass `busy` to all four drawers in `VehicleDrawers`.
+**Resolution:**
+
+### F-19 [P3] open - Typing in the service form during a save is dropped
+
+**File:** src/ServiceForm.tsx:159
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The buttons are disabled while a save runs, but the fields still accept
+input. The request already holds the earlier values. Reproduced in the built app at both
+widths with `PUT` delayed 5 seconds: save the shop as `Second`, then change it to another
+name before the save finishes. The drawer closes with `Second` saved and no message. It
+needs a slow connection, and the row shows the saved value afterward. The form behaved
+this way before the feature.
+**Suggested fix:** Block input while `saving`, for example by wrapping the fields in
+`<fieldset disabled={saving}>`, and check that focus returns to a sensible field after an error.
+**Resolution:**
+
+### F-20 [P3] open - A failed background refresh discards an open edit form
+
+**File:** src/api.ts:92
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `refresh` keeps the current data on screen while it loads, but a failed
+refresh switches the page to its error state. That unmounts the page content, including an
+open drawer. Reproduced in the built app at both widths: delete one record, open Edit on
+another while the list reloads, and type. When that reload fails, the drawer and the typing
+are replaced by "Couldn't load service history." It needs a failed request inside that short
+window, and no saved data changes. The hook behaved this way before; the edit form is one
+more place where typing can be lost.
+**Suggested fix:** When a refresh fails and data is already on screen, keep that data and show
+a small "Couldn't refresh" message with a retry instead of the full error panel.
+**Resolution:**
