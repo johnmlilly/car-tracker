@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 15b6cbc503baee9f135cb50b6dae83742a46452c38aee72ad3b399bfa90dd780 -->
+<!-- blueprint:source-hash ebff31a618654aab5fbce1e1ab4d9ac54463479adc63267559decc2a69734580 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -17,11 +17,11 @@ record.
 ## Users
 
 - **Owner (only user)** - phone at the shop counter or driveway for capture and
-  checking status; laptop for bulk import of old receipts. No roles or sharing.
+  checking status; sometimes a laptop. No roles or sharing.
 
 ## Usage model
 
-- One user, two vehicles, about 50 receipts a year plus a one-time backfill.
+- One user, two vehicles, about 50 receipts a year.
 - Internet-facing, entirely behind Cloudflare Access. No in-app auth.
 - Real trust boundaries: uploaded files and AI extraction output are untrusted,
   validated server-side, and never written as records without explicit
@@ -55,7 +55,7 @@ on top. These rules drive several features; keep them consistent.
   service's interval (if any) drives its status until a new code is logged.
 - A service with both an interval and an open Minder item takes the worse
   status; an open Minder item is always overdue.
-- Historical codes on bulk-imported receipts record history only; they never open
+- Minder codes on receipts record history only; they never open
   due items.
 
 **Other maintenance (no interval, both vehicles)**
@@ -64,6 +64,15 @@ on top. These rules drive several features; keep them consistent.
   trigger reminders.
 - Each vehicle page shows when each was last done (date and miles, plus time and
   miles since) from the newest confirmed record, linked to that record.
+
+**Registration, inspection, and emissions (both vehicles)**
+- Three independent expiration dates, entered by hand; no DMV lookup. Inspection is
+  month and year, expiring at month end. Emissions can be "not required".
+- **Soon** within 60 days (registration, emissions) or 30 days (inspection);
+  **overdue** past the date.
+- Registration shows "Emissions needed first" when emissions expires before
+  registration is due.
+- Renewing adds a new date and keeps the old one as history.
 
 **Closing items (both vehicles)**
 - A confirmed service record closes only the items it covers. Uncovered items from
@@ -76,8 +85,8 @@ on top. These rules drive several features; keep them consistent.
 
 ## Features
 
-Build order from `build-plan.md`. Features 1-10 are complete; next up is
-**11. Other maintenance tracking**.
+Build order from `build-plan.md`. Features 1-11 are complete; next up is
+**12. Edit service records**.
 
 Milestone 1 - Know what's due
 1. **Vehicles and schedules foundation** - D1 schema and seed data (vehicles,
@@ -110,25 +119,30 @@ Milestone 2 - Receipts
 11. **Other maintenance tracking** - no-interval services (tires, battery, brakes,
     wipers, alignment) with receipt keywords; an Other maintenance section on each
     vehicle page with last done and time/miles since, linked to the record.
-12. **Bulk import** - upload many past receipts; confirm from a quick-review list.
+12. **Edit service records** - change a saved record from service history: date,
+    odometer, shop, total, and line items; last done, its odometer reading, and the
+    Minder items it closed stay in step.
 
-Milestone 3 - Reminders
-13. **Email reminders** - Resend weekly digest, next-morning overdue alert,
-    stale-odometer nudge.
+Milestone 3 - Renewals and reminders
+13. **Registration, inspection, and emissions tracking** - hand-entered Virginia
+    expiration dates per vehicle with status, renewal history, and optional cost
+    and file; next expiration on home cards.
+14. **Email reminders** - Resend weekly digest, next-morning overdue alert,
+    stale-odometer nudge; covers service items and renewals.
 
 Milestone 4 - Code health (behavior unchanged; can be pulled forward)
-14. **Architecture review** - whole-codebase review with prioritized findings.
-15. **DRY and dead code cleanup** - consolidate duplication; remove unused code
-    and dependencies.
-16. **Test suite cleanup** - fix flaky, remove redundant, fill high-risk gaps.
-17. **CI and lint guardrails** - lint, test, and build on every push and PR.
-18. **Open findings and dependency upkeep** - clear the findings ledger; update
+15. **Architecture review** - whole-codebase review with prioritized findings.
+16. **DRY and dead code cleanup** - consolidate duplication; remove unused code
+    and dependencies, including the bulk import source, label, and column.
+17. **Test suite cleanup** - fix flaky, remove redundant, fill high-risk gaps.
+18. **CI and lint guardrails** - lint, test, and build on every push and PR.
+19. **Open findings and dependency upkeep** - clear the findings ledger; update
     dependencies.
 
 Non-goals (MVP): multiple users or sharing; offline mode or upload queue; push
 notifications; owner's-manual comparison (`unpdf`); cost reports, spending
 charts, fuel tracking; adding or managing vehicles in the UI; forecasting the
-next Minder code.
+next Minder code; bulk import.
 
 ## Data model
 
@@ -137,7 +151,8 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 
 > Feature 1 locks `vehicles`, `services`, `schedule_items`, and `minder_codes`;
 > every later feature reads them. Feature 4 locks `minder_logs` and
-> `due_items`; features 5, 7, and 12 close items through it. Feature 11 adds
+> `due_items`; features 5 and 7 close items through it, and
+> feature 12 updates those closures. Feature 11 adds
 > other-maintenance rows to `services`.
 
 ### vehicles
@@ -191,7 +206,8 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `totalCents` (int, nullable)
 - `minderCode` (text, nullable) - code printed on the receipt, if any
 - `receiptId` (fk -> receipts, nullable)
-- `source` (enum: `manual` | `receipt` | `import`)
+- `source` (enum: `manual` | `receipt` | `import`) - `import` is unused;
+  removed in feature 16
 - Created only on explicit confirmation.
 
 ### service_items
@@ -213,13 +229,24 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `r2Key` (text), `contentType` (text)
 - `status` (enum: `pending` | `review` | `confirmed`)
 - `extraction` (text, JSON, nullable) - raw `extractReceipt()` output
-- `importBatchId` (text, nullable) - groups a bulk upload
+- `importBatchId` (text, nullable) - unused; removed in feature 16
 - `uploadedAt` (timestamp)
+
+### renewals (feature 13)
+- `id` (int, pk)
+- `vehicleId` (fk -> vehicles)
+- `kind` (enum: `registration` | `inspection` | `emissions`)
+- `expiresOn` (date) - inspection stores the last day of its month
+- `costCents` (int, nullable)
+- `r2Key`, `contentType` (text, nullable) - optional photo or PDF
+- Latest `expiresOn` per vehicle and kind is current; older rows are history.
+
+> TODO: feature 13 decides where "emissions not required" is stored per vehicle.
 
 ### reminder_sends
 - `id` (int, pk)
 - `kind` (enum: `digest` | `overdue_alert`)
-- `itemKey` (text, nullable) - identifies the overdue item for alert dedupe
+- `itemKey` (text, nullable) - identifies the overdue item or renewal for alert dedupe
 - `sentAt` (timestamp)
 
 > TODO: exact intervals (both vehicles) and Odyssey Minder sub-item meanings come from the
@@ -259,22 +286,22 @@ Inputs (last done, add service, odometer, Minder code) open in a right-side draw
 on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 
 - **Home** (`/`) - two vehicle cards: bundled photo, estimated mileage, overdue/soon
-  chips, next due item. Prominent **Add receipt** action in thumb reach.
+  chips, next due item, next expiration (feature 13). Prominent **Add receipt** action in thumb reach.
 - **Vehicle detail** (`/vehicles/:id`) - header with photo, ODO, and actions
   (redesigned in feature 10); service cards in a 2-column grid (1 on phone), most
   urgent first, each with countdown, interval progress bar, and last done / next
   due, where last done links to its record (feature 9). Minder due items sit in the
   same grid with a code chip. An Other maintenance section lists no-interval
-  services with last done and time/miles since (feature 11).
+  services with last done and time/miles since (feature 11). A section shows
+  registration, inspection, and emissions with status and Renew (feature 13).
 - **Service history** (`/vehicles/:id/services`) - full list newest first, grouped
   by year with count and total; summary stats; search, service-group filters, and a
-  "has receipt" toggle. A row expands to its line items with amounts and Delete.
+  "has receipt" toggle. A row expands to its line items with amounts,
+  Edit (feature 12), and Delete.
   Image receipts open in a viewer; PDFs open in a new tab.
 - **Receipts** (`/receipts`, `/receipts/new`, `/receipts/:id/review`) - list of
   line items with a status pill naming the action needed; upload; review with the
   receipt image beside editable fields, where Confirm writes the record.
-- **Bulk quick-review list** - one editable row per receipt (date, shop, odometer,
-  services), batch confirm, full review on demand. Designed for laptop width.
 
 ## Deployment
 
@@ -302,5 +329,7 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - How feature 11 marks a service as other maintenance: inspection services (for
   example Multi-point inspection) also have no Corolla schedule item, so "no
   schedule item" alone would list them too.
+- Whether each vehicle needs emissions, and which renewals registration depends on
+  (confirm against DMV notices before feature 13).
 - Feature 10's exact layout is not specified; `/prototype` can settle it first.
 - Worker, D1, and R2 names and Access policy (feature 1).

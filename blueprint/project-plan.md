@@ -23,7 +23,7 @@ logging a service takes about a minute from receipt photo to confirmed record.
 ## 2. Users - Who is this for?
 
 One user: me. Single owner of both vehicles, using a phone at the shop counter or
-in the driveway, and a laptop for bulk work such as importing old receipts.
+in the driveway, and sometimes a laptop.
 
 There are no other users, roles, or sharing in the MVP.
 
@@ -48,7 +48,7 @@ codes on top of its intervals.
   starting point, so the dashboard is useful on day one without history.
 - Next due = last done + interval, by miles and by date; whichever comes first.
 - "Last done" is always the **newest confirmed** service for that item,
-  regardless of the order records were entered or imported.
+  regardless of the order records were entered.
 
 **Other maintenance (no interval, both vehicles).**
 
@@ -75,6 +75,25 @@ codes on top of its intervals.
   log a new code.
 - When a service has both an interval and an open Minder item, the worse status
   wins: an open Minder item is always overdue.
+
+### Registration, inspection, and emissions (both vehicles)
+
+- Each vehicle tracks three Virginia expiration dates: **registration**, **safety
+  inspection**, and **emissions**. I enter them from the sticker or DMV notice;
+  there is no DMV lookup.
+- The dates are independent. Inspection is a month and year and expires at the end
+  of that month. Emissions can be marked **not required** per vehicle.
+- "Soon": within **60 days** for registration and emissions, **30 days** for
+  inspection. "Overdue": past the expiration date.
+- If emissions expires before registration is due, registration shows "Emissions
+  needed first".
+- Renewing enters a new expiration date and keeps the old one as history, with
+  optional cost and photo or PDF.
+- Each vehicle page has a section for all three; home cards show the next
+  expiration.
+
+> TODO: confirm against DMV notices whether each vehicle needs emissions and which
+> renewals registration depends on.
 
 ### Closing due items
 
@@ -109,13 +128,13 @@ codes on top of its intervals.
 - **Single-receipt review**: receipt image beside editable fields; Confirm writes
   the service record and closes covered items. Nothing extracted becomes a record
   until I confirm it.
-- **Bulk import** (MVP): upload many past receipts at once. Each is read, then all
-  appear in a **quick-review list**: one editable row per receipt (date, shop,
-  odometer, services) with batch confirm and the full side-by-side view on
-  demand.
-  - Historical Odyssey Minder codes on imported receipts **only record what was
-    done**; they never open new due items.
-  - The per-item baseline remains for anything old receipts don't cover.
+- **Edit service records**: change a saved record from the service history page,
+  manual or from a receipt: date, odometer, shop, total, and line items with their
+  services and amounts. Last done, the record's odometer reading, and the Minder
+  items it closed stay in step with the edit.
+- Odyssey Minder codes on receipts **only record what was done**; they never open
+  new due items. The per-item baseline remains for anything old receipts don't
+  cover.
 
 ### Reminders
 
@@ -125,6 +144,8 @@ codes on top of its intervals.
   soon or overdue.
 - **Overdue alert**: when an item newly becomes overdue, one email the next
   morning rather than waiting for Monday.
+- The digest and overdue alert cover service items and registration, inspection,
+  and emissions.
 - **Odometer nudge** in the digest when the latest reading is over 30 days old.
 
 ### Explicit non-goals (MVP)
@@ -135,6 +156,8 @@ codes on top of its intervals.
 - Comparing service history against owner's manual intervals (`unpdf`)
 - Cost reports, spending charts, fuel tracking
 - Adding or managing vehicles in the UI
+- Bulk import of past receipts (dropped 2026-12-23; most are already uploaded one
+  at a time)
 - Forecasting the Odyssey's next Minder code
 
 ### Later possibilities
@@ -143,6 +166,7 @@ codes on top of its intervals.
   extract poorly: rotated headings, checkbox glyphs; expect manual verification)
 - Web push reminders
 - Cost and spending views
+- Reading expiration dates from photos of DMV notices or stickers, or from DMV emails
 - Custom subdomain under `johnlilly.dev`
 
 ## 4. Data - What are we storing?
@@ -160,7 +184,9 @@ codes on top of its intervals.
   (or flagged unmatched until I pick one)
 - `odometer_logs`: manual readings and readings taken from records
 - `receipts`: R2 key, status (`pending`, `review`, `confirmed`), raw extraction
-  JSON, import batch when part of a bulk upload
+  JSON
+- Renewals: per vehicle and type (registration, inspection, emissions), each
+  expiration date with optional cost and file, plus whether emissions is required
 - Reminder send state: enough to avoid duplicate overdue alerts
 
 > TODO: exact Corolla intervals and Odyssey Minder sub-item meanings come from the
@@ -192,14 +218,14 @@ It won't. Personal tool; no ads, accounts, or payments.
 ## 7. UI/UX - How should this look and feel?
 
 - **Home**: two vehicle cards (Odyssey, Corolla), each with estimated mileage and a
-  count of soon/overdue items. Tap through to the full item list: status, last
+  count of soon/overdue items and the next registration, inspection, or emissions
+  expiration. Tap through to the full item list: status, last
   done, next due.
 - **Primary action**: a prominent **Add receipt** button, always in thumb reach.
   Secondary: log odometer, log Minder code, manual entry.
 - **Style**: clean and utilitarian. Follows system light/dark. Status by color plus
   text label.
-- **Mobile-first** for everyday use; the bulk-import quick-review list is designed
-  for a laptop-width screen.
+- **Mobile-first** for everyday use.
 
 ## 8. Deployment - Where and how will this ship?
 

@@ -24,19 +24,20 @@ Do not renumber completed features; their archived specs refer to these IDs.
 - [x] 9. **Last done links to its record** - on each vehicle page, the last done line on a service card links to the service record that set it, opening the service history page scrolled to that record with its row expanded; a baseline-only last done stays plain text
 - [x] 10. **Vehicle hero redesign** - rework the vehicle page header so its many controls (add receipt, add service, log odometer, log Minder code, service history) are grouped by what they do and flow in an obvious order on desktop and phone, with the ODO and its source easy to read
 - [x] 11. **Other maintenance tracking** - non-regular services with no interval (new tires, battery, brake pads and rotors, wiper blades, wheel alignment) become canonical services with receipt keywords; line items can map to them; each vehicle page shows an Other maintenance section with when each was last done (date, miles, time and miles since) and a link to that record; no due status or reminders
-- [ ] 12. **Bulk import** - upload many past receipts and confirm them from a quick-review list; historical Minder codes record history only
+- [ ] 12. **Edit service records** - change a saved record from the service history page, manual or from a receipt: date, odometer, shop, total, and line items with their services and amounts; last done, the record's odometer reading, and the Minder items it closed stay in step with the edit
 
-### Milestone 3 - Reminders
+### Milestone 3 - Renewals and reminders
 
-- [ ] 13. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge
+- [ ] 13. **Registration, inspection, and emissions tracking** - each vehicle page gets a section with the Virginia registration, safety inspection, and emissions expiration dates, entered by hand from the sticker or DMV notice; each is independent with its own OK / soon / overdue status (soon: 60 days for registration and emissions, 30 for inspection), inspection is month and year and expires at month end, and emissions can be marked not required per vehicle; renewing enters a new date and keeps the old one as history, with optional cost and photo or PDF; registration shows "Emissions needed first" when emissions expires before registration is due; home cards show the next expiration
+- [ ] 14. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge; covers service items and registration, inspection, and emissions
 
 ### Milestone 4 - Code health
 
 Behavior stays the same unless a review finds a bug. These can be pulled forward
 with `/feature <number>`.
 
-- [ ] 14. **Architecture review** - review the whole codebase (client, Worker, shared, schema) for module boundaries, logic in the wrong layer, oversized components and functions, inconsistent API and error handling patterns, and outdated docs; record prioritized findings and add any large refactors here as their own items
-- [ ] 15. **DRY and dead code cleanup** - consolidate duplicated logic, validation, types, and UI patterns (forms, drawers, loading and error states, route handlers); remove unused code, exports, files, and dependencies
-- [ ] 16. **Test suite cleanup** - fix or rewrite flaky tests (real time, shared state, order dependence), remove redundant and low-value ones, share fixtures and setup, and fill gaps on high-risk paths (data writes, deletes, uploads, due status); check stability with repeated and shuffled runs
-- [ ] 17. **CI and lint guardrails** - run lint, tests, and build on every push and pull request; consider type-aware lint rules so the cleanup holds
-- [ ] 18. **Open findings and dependency upkeep** - resolve or explicitly accept the open items in `blueprint/context/findings.md`, and update dependencies, including `npm audit` results
+- [ ] 15. **Architecture review** - review the whole codebase (client, Worker, shared, schema) for module boundaries, logic in the wrong layer, oversized components and functions, inconsistent API and error handling patterns, and outdated docs; record prioritized findings and add any large refactors here as their own items
+- [ ] 16. **DRY and dead code cleanup** - consolidate duplicated logic, validation, types, and UI patterns (forms, drawers, loading and error states, route handlers); remove unused code, exports, files, and dependencies; also remove the unused bulk import leftovers: the `import` record source (`worker/db/schema.ts`, `shared/api.ts`), the "Imported" label (`src/HistoryRow.tsx`), and the `receipts.import_batch_id` column (needs a migration)
+- [ ] 17. **Test suite cleanup** - fix or rewrite flaky tests (real time, shared state, order dependence), remove redundant and low-value ones, share fixtures and setup, and fill gaps on high-risk paths (data writes, deletes, uploads, due status); check stability with repeated and shuffled runs
+- [ ] 18. **CI and lint guardrails** - run lint, tests, and build on every push and pull request; consider type-aware lint rules so the cleanup holds
+- [ ] 19. **Open findings and dependency upkeep** - resolve or explicitly accept the open items in `blueprint/context/findings.md`, and update dependencies, including `npm audit` results
