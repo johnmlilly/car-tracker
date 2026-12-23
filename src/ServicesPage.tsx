@@ -1,4 +1,4 @@
-import { ListFilter, Search, X } from 'lucide-react'
+import { ListFilter, Pencil, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import type { ServiceRecordView, ServiceRecordsResponse } from '../shared/api'
 import { formatCents } from '../shared/money'
 import { AddDropdown, type AddMenuProps } from './AddMenu'
-import { formatDate } from './format'
+import { centsToInput, formatDate } from './format'
 import {
   filterRecords,
   groupByYear,
@@ -29,7 +29,9 @@ import {
 import { HistoryRow } from './HistoryRow'
 import { PageShell } from './PageShell'
 import { ReceiptViewer } from './ReceiptViewer'
+import { ResponsiveDrawer } from './ResponsiveDrawer'
 import { recordParam } from './route'
+import { ServiceForm, type ServiceFormValues } from './ServiceForm'
 import { useDrawer } from './useDrawer'
 import { VehicleBar } from './VehicleBar'
 import { VehicleDrawers, type VehicleDrawer } from './VehicleDrawers'
@@ -146,12 +148,14 @@ function Records({
   records,
   targetId,
   onClear,
+  onEdit,
   onChanged,
 }: {
   records: ServiceRecordView[]
   /** Record to open and scroll to when the list first appears. */
   targetId: number | null
   onClear: () => void
+  onEdit: (record: ServiceRecordView, button: HTMLElement) => void
   onChanged: () => void
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set(targetId === null ? [] : [targetId]))
@@ -218,6 +222,7 @@ function Records({
                 toggleRef={record.id === targetId ? targetToggle : undefined}
                 onToggle={() => toggle(record.id)}
                 onViewReceipt={() => viewer.show(record)}
+                onEdit={(button) => onEdit(record, button)}
                 onDeleted={onChanged}
               />
             ))}
@@ -240,6 +245,70 @@ function Records({
   )
 }
 
+interface EditTarget {
+  record: ServiceRecordView
+  returnFocus: HTMLElement
+}
+
+function formValues(record: ServiceRecordView): ServiceFormValues {
+  return {
+    date: record.date,
+    odometer: record.odometer === null ? '' : String(record.odometer),
+    shop: record.shop ?? '',
+    total: centsToInput(record.totalCents),
+    lines: record.items.map((item) => ({
+      serviceId: item.serviceId === null ? '' : String(item.serviceId),
+      description: item.description,
+      amount: centsToInput(item.amountCents),
+    })),
+  }
+}
+
+function EditServiceDrawer({
+  data,
+  target,
+  open,
+  onOpenChange,
+  onChanged,
+}: {
+  data: ServiceRecordsResponse
+  target: EditTarget | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onChanged: () => void
+}) {
+  if (!target) return null
+  const { record, returnFocus } = target
+  const close = () => onOpenChange(false)
+  return (
+    <ResponsiveDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      returnFocus={returnFocus}
+      title="Edit service"
+      subtitle={`${data.vehicle.name} · ${formatDate(record.date)}`}
+      icon={Pencil}
+    >
+      <ServiceForm
+        key={record.id}
+        vehicleId={data.vehicle.id}
+        today={data.today}
+        services={data.services}
+        initial={formValues(record)}
+        submitUrl={`/api/service-records/${record.id}`}
+        submitMethod="PUT"
+        submitLabel="Save changes"
+        resetOnSave={false}
+        onSaved={() => {
+          close()
+          onChanged()
+        }}
+        onCancel={close}
+      />
+    </ResponsiveDrawer>
+  )
+}
+
 function ServicesContent({
   data,
   targetId,
@@ -252,6 +321,7 @@ function ServicesContent({
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER)
   const drawer = useDrawer<VehicleDrawer>()
   const openDrawer: AddMenuProps['onChoose'] = (kind, returnFocus) => drawer.show({ kind, returnFocus })
+  const editor = useDrawer<EditTarget>()
   const { vehicle } = data
 
   return (
@@ -275,11 +345,19 @@ function ServicesContent({
             records={filterRecords(data.records, filter)}
             targetId={targetId}
             onClear={() => setFilter(NO_FILTER)}
+            onEdit={(record, returnFocus) => editor.show({ record, returnFocus })}
             onChanged={onChange}
           />
         </>
       )}
       <VehicleBar vehicle={vehicle} current="history" onChoose={openDrawer} />
+      <EditServiceDrawer
+        data={data}
+        target={editor.value}
+        open={editor.open}
+        onOpenChange={editor.setOpen}
+        onChanged={onChange}
+      />
       <VehicleDrawers
         vehicle={vehicle}
         today={data.today}

@@ -84,7 +84,7 @@ odometerRoutes.delete('/odometer-logs/:id', async (c) => {
   return c.json<ErrorResponse>(
     {
       error: {
-        message: 'This reading comes from a service record. Delete the record instead.',
+        message: 'This reading comes from a service record. Edit or delete the record instead.',
       },
     },
     409,

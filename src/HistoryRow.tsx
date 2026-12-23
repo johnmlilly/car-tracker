@@ -1,5 +1,6 @@
-import { ChevronDown, FileText, Wrench } from 'lucide-react'
+import { ChevronDown, FileText, Pencil, Wrench } from 'lucide-react'
 import { createElement, type Ref } from 'react'
+import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableFooter, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { ServiceRecordView } from '../shared/api'
@@ -75,10 +76,12 @@ interface HistoryRowProps {
   toggleRef?: Ref<HTMLButtonElement>
   onToggle: () => void
   onViewReceipt: () => void
+  /** Gets the Edit button, for returning focus to it. */
+  onEdit: (button: HTMLElement) => void
   onDeleted: () => void
 }
 
-export function HistoryRow({ record, expanded, toggleRef, onToggle, onViewReceipt, onDeleted }: HistoryRowProps) {
+export function HistoryRow({ record, expanded, toggleRef, onToggle, onViewReceipt, onEdit, onDeleted }: HistoryRowProps) {
   const cost = recordCost(record)
   const detailId = `record-${record.id}-detail`
   const description = record.items
@@ -155,12 +158,24 @@ export function HistoryRow({ record, expanded, toggleRef, onToggle, onViewReceip
             <span>
               {formatDate(record.date)} · {miles(record.odometer)} mi · {source}
             </span>
-            <DeleteControl
-              url={`/api/service-records/${record.id}`}
-              label={`service on ${formatDate(record.date)}`}
-              onDeleted={onDeleted}
-              showText
-            />
+            <div className="flex flex-wrap items-start justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={(e) => onEdit(e.currentTarget)}
+                aria-label={`Edit service on ${formatDate(record.date)}`}
+              >
+                <Pencil aria-hidden />
+                Edit
+              </Button>
+              <DeleteControl
+                url={`/api/service-records/${record.id}`}
+                label={`service on ${formatDate(record.date)}`}
+                onDeleted={onDeleted}
+                showText
+              />
+            </div>
           </div>
         </div>
       )}

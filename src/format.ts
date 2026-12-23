@@ -51,6 +51,11 @@ export function describeMileage(mileage: MileageSummary | null): {
   }
 }
 
+/** Cents as a dollar input's text, e.g. "49.99"; blank for null. */
+export function centsToInput(cents: number | null): string {
+  return cents === null ? '' : (cents / 100).toFixed(2)
+}
+
 function count(n: number, unit: string): string {
   return `${n} ${unit}${n === 1 ? '' : 's'}`
 }

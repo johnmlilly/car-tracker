@@ -126,7 +126,7 @@ describe('service record routes against D1', () => {
     const del = await app.request(`/api/odometer-logs/${reading!.id}`, { method: 'DELETE' }, env)
     expect(del.status).toBe(409)
     expect(await del.json()).toEqual({
-      error: { message: 'This reading comes from a service record. Delete the record instead.' },
+      error: { message: 'This reading comes from a service record. Edit or delete the record instead.' },
     })
     expect(await count('odometer_logs')).toBe(1)
   })

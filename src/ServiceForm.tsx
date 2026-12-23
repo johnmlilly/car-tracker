@@ -42,8 +42,9 @@ interface ServiceFormProps {
   onSaved: () => void
   /** Prefill; the manual entry form starts blank. */
   initial?: ServiceFormValues
-  /** POST target; defaults to the vehicle's service-records endpoint. */
+  /** Defaults to the vehicle's service-records endpoint. */
   submitUrl?: string
+  submitMethod?: 'POST' | 'PUT'
   submitLabel?: string
   /** Merged into the request body. */
   extraBody?: Record<string, unknown>
@@ -73,6 +74,7 @@ export function ServiceForm({
   onSaved,
   initial,
   submitUrl = `/api/vehicles/${vehicleId}/service-records`,
+  submitMethod = 'POST',
   submitLabel = 'Save service',
   extraBody,
   validateExtra,
@@ -153,7 +155,7 @@ export function ServiceForm({
   async function save(body: ServiceRecordInput) {
     setSaving(true)
     setFormError(null)
-    const result = await submitJson<unknown>(submitUrl, 'POST', { ...body, ...extraBody })
+    const result = await submitJson<unknown>(submitUrl, submitMethod, { ...body, ...extraBody })
     setSaving(false)
     if (result.ok) {
       if (resetOnSave) {
