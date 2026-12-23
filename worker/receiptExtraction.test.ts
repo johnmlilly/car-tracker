@@ -94,6 +94,7 @@ describe('matchService', () => {
     { id: 14, keywords: ['battery', 'batteries'], kind: 'other' as const },
     { id: 15, keywords: ['brake pad', 'rotor', 'brake job'], kind: 'other' as const },
     { id: 16, keywords: ['wiper'], kind: 'other' as const },
+    { id: 18, keywords: ['state inspection', 'safety inspection'], kind: 'scheduled' as const },
   ]
 
   it.each([
@@ -113,6 +114,10 @@ describe('matchService', () => {
     ['Wiper blades', 16],
     ['Brake fluid flush', 12],
     ['Brake pad inspection', 8],
+    ['Courtesy inspection', 8],
+    ['Fee: Virginia State Inspection', 18],
+    ['Performed Virginia Safety Inspection', 18],
+    ['State Inspection (Vehicle Multipoint Inspection)', 18],
   ])('matches %s', (description, id) => {
     expect(matchService(description, services)).toBe(id)
   })
@@ -122,6 +127,7 @@ describe('matchService', () => {
     ['a keyword inside a word', 'Aloft boiler'],
     ['a keyword with a longer suffix', 'Oily rag'],
     ['two services', 'Cabin air filter'],
+    ['a state and a multi-point inspection', 'State inspection, multi-point inspection'],
     ['two services on one line', 'Oil change and rotation'],
     ['two other-maintenance services', 'Wiper blades and battery'],
   ])('returns null for %s', (_, description) => {

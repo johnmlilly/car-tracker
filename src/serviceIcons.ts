@@ -1,6 +1,7 @@
 import {
   BatteryCharging,
   CircleDot,
+  ClipboardCheck,
   CloudRain,
   Cog,
   Disc,
@@ -26,6 +27,7 @@ const ICONS: Record<string, LucideIcon> = {
   'Transmission fluid': Cog,
   'Spark plugs': Zap,
   'Multi-point inspection': Search,
+  'State inspection': ClipboardCheck,
   'Drive belt inspection': Search,
   'Valve clearance inspection': Search,
   'Timing belt and water pump inspection': Search,

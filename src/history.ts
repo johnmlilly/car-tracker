@@ -14,6 +14,7 @@ const GROUP_OF: Record<string, ServiceGroup> = {
   'Engine coolant': 'Fluids',
   'Transmission fluid': 'Fluids',
   'Multi-point inspection': 'Inspections',
+  'State inspection': 'Inspections',
   'Drive belt inspection': 'Inspections',
   'Valve clearance inspection': 'Inspections',
   'Timing belt and water pump inspection': 'Inspections',
