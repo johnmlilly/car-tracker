@@ -24,7 +24,7 @@ Do not renumber completed features; their archived specs refer to these IDs.
 - [x] 9. **Last done links to its record** - on each vehicle page, the last done line on a service card links to the service record that set it, opening the service history page scrolled to that record with its row expanded; a baseline-only last done stays plain text
 - [x] 10. **Vehicle hero redesign** - rework the vehicle page header so its many controls (add receipt, add service, log odometer, log Minder code, service history) are grouped by what they do and flow in an obvious order on desktop and phone, with the ODO and its source easy to read
 - [x] 11. **Other maintenance tracking** - non-regular services with no interval (new tires, battery, brake pads and rotors, wiper blades, wheel alignment) become canonical services with receipt keywords; line items can map to them; each vehicle page shows an Other maintenance section with when each was last done (date, miles, time and miles since) and a link to that record; no due status or reminders
-- [ ] 12. **Edit service records** - change a saved record from the service history page, manual or from a receipt: date, odometer, shop, total, and line items with their services and amounts; last done, the record's odometer reading, and the Minder items it closed stay in step with the edit
+- [x] 12. **Edit service records** - change a saved record from the service history page, manual or from a receipt: date, odometer, shop, total, and line items with their services and amounts; last done, the record's odometer reading, and the Minder items it closed stay in step with the edit
 
 ### Milestone 3 - Renewals and reminders
 
