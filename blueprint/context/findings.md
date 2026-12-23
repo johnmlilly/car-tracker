@@ -108,23 +108,6 @@ object then row on create, row then object on delete; D1/R2 route tests use
 `startPlatform()` in `*.d1.test.ts` files, covered by `tsconfig.d1test.json`.
 **Resolution:**
 
-### F-08 [P3] closed - Overview promises Edit on history rows; spec puts Edit out of scope
-
-**File:** blueprint/context/project-overview.md:243
-**Found:** 2026-11-13 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The service history passage rewritten in this delta says a
-row "expands to its line items with amounts, Edit, and Delete". The spec's Out of
-scope section says there is no update endpoint, ships Delete only, and asks for
-Edit to be recorded as a follow-up. No follow-up exists in `build-plan.md`, so a
-later feature reading the overview could assume Edit shipped or treat it as
-already planned.
-**Suggested fix:** Either add an "Edit a service record" follow-up line to
-`blueprint/build-plan.md` and mark the overview passage as planned, or drop "Edit"
-from the overview sentence. No current requirement is lost.
-**Resolution:** Closed 2026-12-23 at ce03829 by /audit independent. The mismatch is gone:
-the overview (now `project-overview.md:300`) attributes Edit to feature 12, and this
-delta ships it. Edit was exercised in the built app on a manual and a receipt record.
-
 ### F-12 [P3] open - Root tsconfig adds a deprecated `baseUrl` that errors under TypeScript 6
 
 **File:** tsconfig.json:10
@@ -163,94 +146,46 @@ Re-examined 2026-12-23 at ce03829: still open, with a smaller impact. The app ca
 edit a record, so a wrongly linked line can be set to Other (not tracked) from service
 history without SQL or re-entry. The migration rules are unchanged.
 
-### F-14 [P2] closed - Reopening Edit before the list refreshes can silently undo the last edit
+### F-18 [P3] open - Odometer, Minder, and last done drawers can still be dismissed during a save
 
-**File:** src/ServicesPage.tsx:302
+**File:** src/VehicleDrawers.tsx:193
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
-**Why it matters:** After a save, the drawer closes and the page starts a separate
-GET. Until it finishes, the row and its Edit button still hold the old record, and
-`formValues(record)` prefills from it. `PUT` replaces the whole record, so saving
-again writes the old values back. Reproduced in the built app at 1280px and 390px
-with the refresh delayed 4 seconds: save shop as `Second`, choose Edit again, change
-only the total, save. The shop reverts to its earlier value with no message. It needs
-a slow connection and a quick second edit, and the old value is visible in the form.
-**Suggested fix:** The `PUT` response already holds the refreshed
-`ServiceRecordsResponse`, but `ServiceForm` discards it. Pass it to `onSaved` and show
-it at once, or disable Edit until the refresh finishes. No current requirement is lost.
-**Resolution:** Repaired 2026-12-23: the page shows the `PUT` response at once (`replace` in
-`useApi`) and drops any load in progress. With GETs delayed 4 seconds, a second edit
-prefills the saved values and keeps them, at 1280px and 390px.
-Closed 2026-12-23 at 3c3708f by /audit independent. Rerun in the built app with GETs
-delayed 4 seconds: the second edit prefilled the saved shop and kept it at both widths. A
-save made while the refresh after a delete was still loading showed the saved values and
-did not bring the deleted row back. F-17 is a separate path, dismissing the drawer
-before the save finishes; this repair did not cause it.
+**Why it matters:** Only the edit and add-service drawers pass `busy`. The other three share
+one open state with add-service, so a late save closes whichever of them is open by then.
+Reproduced in the built app at 1280px and 390px with `POST` delayed 6 seconds: save an
+odometer reading, press Escape, open Add service, and type a shop. When the reading
+finishes, the service drawer closes and the typing is gone. A dismissed save that fails
+shows no error. The Minder and last done drawers use the same path (read, not run). This
+predates the feature, needs a slow connection, and does not change saved data.
+**Suggested fix:** Give `OdometerForm`, `MinderForm`, and `BaselineForm` the same
+`onSavingChange` prop, and pass `busy` to all four drawers in `VehicleDrawers`.
+**Resolution:**
 
-### F-15 [P3] closed - Focus is lost after an edit that moves the row to another year
+### F-19 [P3] open - Typing in the service form during a save is dropped
 
-**File:** src/ServicesPage.tsx:287
+**File:** src/ServiceForm.tsx:159
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The spec says to return focus to Edit on close. The drawer keeps
-the button element it was opened from. Changing the year moves the row to another
-year section, which remounts it, so that element is gone and focus falls to `body`.
-Reproduced in the built app at both widths by changing 2025 to 2026 and back. Keyboard
-and screen reader users restart at the top of the page. An edit within the same year,
-and Cancel, return focus correctly. By the same mechanism, a row that stops matching
-the filter should lose focus too (not run).
-**Suggested fix:** When the saved button is no longer connected, focus the record's
-current Edit button if it is shown, otherwise the page heading.
-**Resolution:** Repaired 2026-12-23: the drawer looks up the record's Edit button on close and
-falls back to the page heading. Checked in the built app for a move to another year, a row
-dropped by the filter, and Cancel, at 1280px and 390px.
-Closed 2026-12-23 at 3c3708f by /audit independent. Rerun in the built app at both widths:
-focus lands on the record's Edit button after a move to another year and after Cancel, and
-on the page heading when the filter drops the row.
+**Why it matters:** The buttons are disabled while a save runs, but the fields still accept
+input. The request already holds the earlier values. Reproduced in the built app at both
+widths with `PUT` delayed 5 seconds: save the shop as `Second`, then change it to another
+name before the save finishes. The drawer closes with `Second` saved and no message. It
+needs a slow connection, and the row shows the saved value afterward. The form behaved
+this way before the feature.
+**Suggested fix:** Block input while `saving`, for example by wrapping the fields in
+`<fieldset disabled={saving}>`, and check that focus returns to a sensible field after an error.
+**Resolution:**
 
-### F-16 [P3] closed - Three edit guarantees can break without a failing test
+### F-20 [P3] open - A failed background refresh discards an open edit form
 
-**File:** worker/routes/serviceRecordEdit.d1.test.ts:252
-**Found:** 2026-12-23 by /audit independent (scope: current; lens: tests)
-**Why it matters:** The code is correct today: a scratch D1 test passed for all
-three. But each of these changes, made in a scratch copy, left the edit, service
-record, and Minder unit tests green:
-- Passing `closed` instead of `released` to `clearDetails` (`serviceRecordWrite.ts`).
-  A still-covered item would move to another record that also covers it, against the
-  first row of the spec's Minder table.
-- Dropping the vehicle filter from `loadClosures` or `openDueItems`. A Corolla record
-  could take over or close an Odyssey Minder item.
-- Running the statements one at a time instead of in one batch. A failure partway
-  would lose the record's lines and reading.
-**Suggested fix:** Add three D1 cases: edit only the shop on a closing record while a
-second record also covers the item; edit with a Corolla record holding the same
-service; and force a late statement to fail (for example a trigger that aborts inserts
-into `odometer_logs`), then assert a 500 and an unchanged `snapshot()`.
-**Resolution:** Repaired 2026-12-23: three D1 tests added. Each of the four breaks listed above
-now fails one of them in a scratch copy.
-Closed 2026-12-23 at 3c3708f by /audit independent. In a new scratch copy, passing `closed`
-for `released`, dropping the vehicle filter from `openDueItems`, dropping it from
-`loadClosures`, and running the statements one at a time each failed a test.
-
-### F-17 [P2] fixed - Dismissing the edit drawer during a save can lose the next edit
-
-**File:** src/ServicesPage.tsx:303
+**File:** src/api.ts:92
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
-**Why it matters:** Cancel is disabled while a save is running, but Escape (and, by the same
-`onOpenChange`, the close button, a tap outside, and a phone swipe) still closes the
-drawer. The `PUT` keeps running, and its result acts on whatever is open later.
-Reproduced in the built app at 1280px and 390px with `PUT` delayed 3 seconds:
-- Save record A, press Escape, open record B, and type. When A's save finishes, B's drawer
-  closes and the typing is gone.
-- Save a new shop on A, press Escape, and open A again. The form holds the old shop, so
-  changing only the total and saving puts the old shop back with no message.
-- If the dismissed save fails, no error is shown anywhere, against the coding standard
-  "never fail silently".
-It needs a slow connection and a dismissed drawer.
-**Suggested fix:** Ignore close requests from the edit drawer while its save is running, the
-way Cancel already is. For example, have `ServiceForm` report its saving state and skip
-`onOpenChange(false)` until it ends. The add-service drawer closes the same way and can
-share the fix. No current requirement is lost.
-**Resolution:** Repaired 2026-12-23: the edit and add-service drawers ignore close requests
-while a save runs. With saves delayed 3.5 seconds, Escape, the close button, a tap outside,
-and a phone swipe left both drawers open at 1280px and 390px. A failed edit showed its error
-and kept the typed values. With no save running, the edit drawer still closes by Escape, a
-tap outside at 1280px, and a swipe at 390px.
+**Why it matters:** `refresh` keeps the current data on screen while it loads, but a failed
+refresh switches the page to its error state. That unmounts the page content, including an
+open drawer. Reproduced in the built app at both widths: delete one record, open Edit on
+another while the list reloads, and type. When that reload fails, the drawer and the typing
+are replaced by "Couldn't load service history." It needs a failed request inside that short
+window, and no saved data changes. The hook behaved this way before; the edit form is one
+more place where typing can be lost.
+**Suggested fix:** When a refresh fails and data is already on screen, keep that data and show
+a small "Couldn't refresh" message with a retry instead of the full error panel.
+**Resolution:**
