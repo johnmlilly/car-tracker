@@ -108,7 +108,7 @@ object then row on create, row then object on delete; D1/R2 route tests use
 `startPlatform()` in `*.d1.test.ts` files, covered by `tsconfig.d1test.json`.
 **Resolution:**
 
-### F-08 [P3] open - Overview promises Edit on history rows; spec puts Edit out of scope
+### F-08 [P3] closed - Overview promises Edit on history rows; spec puts Edit out of scope
 
 **File:** blueprint/context/project-overview.md:243
 **Found:** 2026-11-13 by /audit independent (scope: current; lens: quality)
@@ -121,7 +121,9 @@ already planned.
 **Suggested fix:** Either add an "Edit a service record" follow-up line to
 `blueprint/build-plan.md` and mark the overview passage as planned, or drop "Edit"
 from the overview sentence. No current requirement is lost.
-**Resolution:**
+**Resolution:** Closed 2026-12-23 at ce03829 by /audit independent. The mismatch is gone:
+the overview (now `project-overview.md:300`) attributes Edit to feature 12, and this
+delta ships it. Edit was exercised in the built app on a manual and a receipt record.
 
 ### F-12 [P3] open - Root tsconfig adds a deprecated `baseUrl` that errors under TypeScript 6
 
@@ -157,3 +159,57 @@ leaves `BATTERY CORE` unmatched. The rules still accept accessory lines, so a
 line added after that preview and before the migration is unreviewed. Rerun the
 preview just before applying `0011`; expect 9 links. The live results are
 owner-reported and were not checked by this review.
+Re-examined 2026-12-23 at ce03829: still open, with a smaller impact. The app can now
+edit a record, so a wrongly linked line can be set to Other (not tracked) from service
+history without SQL or re-entry. The migration rules are unchanged.
+
+### F-14 [P2] open - Reopening Edit before the list refreshes can silently undo the last edit
+
+**File:** src/ServicesPage.tsx:302
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** After a save, the drawer closes and the page starts a separate
+GET. Until it finishes, the row and its Edit button still hold the old record, and
+`formValues(record)` prefills from it. `PUT` replaces the whole record, so saving
+again writes the old values back. Reproduced in the built app at 1280px and 390px
+with the refresh delayed 4 seconds: save shop as `Second`, choose Edit again, change
+only the total, save. The shop reverts to its earlier value with no message. It needs
+a slow connection and a quick second edit, and the old value is visible in the form.
+**Suggested fix:** The `PUT` response already holds the refreshed
+`ServiceRecordsResponse`, but `ServiceForm` discards it. Pass it to `onSaved` and show
+it at once, or disable Edit until the refresh finishes. No current requirement is lost.
+**Resolution:**
+
+### F-15 [P3] open - Focus is lost after an edit that moves the row to another year
+
+**File:** src/ServicesPage.tsx:287
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The spec says to return focus to Edit on close. The drawer keeps
+the button element it was opened from. Changing the year moves the row to another
+year section, which remounts it, so that element is gone and focus falls to `body`.
+Reproduced in the built app at both widths by changing 2025 to 2026 and back. Keyboard
+and screen reader users restart at the top of the page. An edit within the same year,
+and Cancel, return focus correctly. By the same mechanism, a row that stops matching
+the filter should lose focus too (not run).
+**Suggested fix:** When the saved button is no longer connected, focus the record's
+current Edit button if it is shown, otherwise the page heading.
+**Resolution:**
+
+### F-16 [P3] open - Three edit guarantees can break without a failing test
+
+**File:** worker/routes/serviceRecordEdit.d1.test.ts:252
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: tests)
+**Why it matters:** The code is correct today: a scratch D1 test passed for all
+three. But each of these changes, made in a scratch copy, left the edit, service
+record, and Minder unit tests green:
+- Passing `closed` instead of `released` to `clearDetails` (`serviceRecordWrite.ts`).
+  A still-covered item would move to another record that also covers it, against the
+  first row of the spec's Minder table.
+- Dropping the vehicle filter from `loadClosures` or `openDueItems`. A Corolla record
+  could take over or close an Odyssey Minder item.
+- Running the statements one at a time instead of in one batch. A failure partway
+  would lose the record's lines and reading.
+**Suggested fix:** Add three D1 cases: edit only the shop on a closing record while a
+second record also covers the item; edit with a Corolla record holding the same
+service; and force a late statement to fail (for example a trigger that aborts inserts
+into `odometer_logs`), then assert a 500 and an unchanged `snapshot()`.
+**Resolution:**
