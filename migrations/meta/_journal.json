@@ -85,6 +85,13 @@
       "when": 1797973989298,
       "tag": "0011_link_other_maintenance",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798059918648,
+      "tag": "0012_renewals",
+      "breakpoints": true
     }
   ]
 }

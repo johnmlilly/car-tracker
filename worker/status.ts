@@ -1,12 +1,14 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { DueItemView, MileageSummary, OtherMaintenanceView, ScheduleItemView, Vehicle } from '../shared/api'
 import { estimateMileage } from '../shared/mileage'
-import { computeDue, computeStatus, resolveLastDone } from '../shared/schedule'
+import { buildRenewalViews, nextExpiration } from '../shared/renewals'
+import { computeDue, computeStatus, countAttention, resolveLastDone } from '../shared/schedule'
 import { pickNextDue } from '../shared/scheduleView'
 import {
   dueItems,
   minderLogs,
   odometerLogs,
+  renewals,
   scheduleItems,
   serviceItems,
   serviceRecords,
@@ -172,6 +174,29 @@ async function dueItemsByVehicle(db: Db, vehicleIds: number[]) {
   )
 }
 
+async function renewalsByVehicle(db: Db, vehicleIds: number[], today: string) {
+  const rows = vehicleIds.length
+    ? await db.select().from(renewals).where(inArray(renewals.vehicleId, vehicleIds))
+    : []
+  return new Map(
+    vehicleIds.map((id) => [
+      id,
+      buildRenewalViews(
+        rows
+          .filter((r) => r.vehicleId === id)
+          .map((r) => ({
+            id: r.id,
+            kind: r.kind,
+            expiresOn: r.expiresOn,
+            costCents: r.costCents,
+            hasFile: r.r2Key !== null,
+          })),
+        today,
+      ),
+    ]),
+  )
+}
+
 export const vehicleColumns = {
   id: vehicles.id,
   name: vehicles.name,
@@ -180,7 +205,7 @@ export const vehicleColumns = {
 
 export type VehicleRow = { id: number; name: string; scheduleModel: Vehicle['scheduleModel'] }
 
-/** Schedule items, leftover Minder items, and attention counts per vehicle. */
+/** Schedule items, leftover Minder items, renewals, and attention counts per vehicle. */
 export async function statusByVehicle(db: Db, rows: VehicleRow[], today: string) {
   const ids = rows.map((v) => v.id)
   const items = ids.length
@@ -194,6 +219,7 @@ export async function statusByVehicle(db: Db, rows: VehicleRow[], today: string)
     db,
     rows.filter((v) => v.scheduleModel === 'minder').map((v) => v.id),
   )
+  const renewalViews = await renewalsByVehicle(db, ids, today)
   return new Map(
     rows.map((v) => {
       const vehicleMileage = mileage.get(v.id) ?? null
@@ -208,17 +234,17 @@ export async function statusByVehicle(db: Db, rows: VehicleRow[], today: string)
           ),
         )
       const merged = mergeMinderStatus(views, due.get(v.id) ?? [])
+      const vehicleRenewals = renewalViews.get(v.id)!
       const vehicle: Vehicle = {
         ...v,
         mileage: vehicleMileage,
-        attention: {
-          soon: merged.items.filter((i) => i.status === 'soon').length,
-          overdue:
-            merged.items.filter((i) => i.status === 'overdue').length + merged.dueItems.length,
-        },
+        attention: countAttention(
+          [...merged.items, ...merged.dueItems, ...vehicleRenewals].map((i) => i.status),
+        ),
         nextDue: pickNextDue(merged.items, merged.dueItems, vehicleMileage?.estimate ?? null, today),
+        nextExpiration: nextExpiration(vehicleRenewals),
       }
-      return [v.id, { vehicle, ...merged }]
+      return [v.id, { vehicle, ...merged, renewals: vehicleRenewals }]
     }),
   )
 }

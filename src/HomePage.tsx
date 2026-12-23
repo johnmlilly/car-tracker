@@ -6,7 +6,14 @@ import type { NextDueView, Vehicle, VehiclesResponse } from '../shared/api'
 import { describeCountdown } from '../shared/scheduleView'
 import { useApi } from './api'
 import { ErrorPanel, LoadingMessage } from './Feedback'
-import { describeMileage, formatDate, SCHEDULE_LABELS, statusLabel } from './format'
+import {
+  describeMileage,
+  formatDate,
+  formatExpiration,
+  RENEWAL_LABELS,
+  SCHEDULE_LABELS,
+  statusLabel,
+} from './format'
 import { Link } from './Link'
 import { serviceIcon } from './serviceIcons'
 import { StatusChip } from './StatusChip'
@@ -66,6 +73,25 @@ function NextDue({ next }: { next: NextDueView | null }) {
   )
 }
 
+function NextExpiration({ next }: { next: Vehicle['nextExpiration'] }) {
+  if (!next) return <p className="text-sm text-ink-3">No expiration dates set</p>
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
+      <p>
+        <span className="text-ink-3">Next expiration: </span>
+        <span className="font-semibold">
+          {RENEWAL_LABELS[next.kind]}, {formatExpiration(next.kind, next.expiresOn)}
+        </span>
+      </p>
+      {(next.status === 'soon' || next.status === 'overdue') && (
+        <StatusChip status={next.status} className="px-2 py-1 text-[10px]">
+          {statusLabel(next.status, true)}
+        </StatusChip>
+      )}
+    </div>
+  )
+}
+
 function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const { mileage, attention } = vehicle
   const { detail } = describeMileage(mileage)
@@ -97,6 +123,7 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
           </div>
         </div>
         <NextDue next={vehicle.nextDue} />
+        <NextExpiration next={vehicle.nextExpiration} />
       </div>
     </Link>
   )

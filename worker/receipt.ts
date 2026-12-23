@@ -19,10 +19,47 @@ export function sniffReceiptType(bytes: Uint8Array): ReceiptContentType | null {
   return null
 }
 
-export interface ReceiptUpload {
-  vehicleId: number
+/** Leaves room for multipart boundaries and the other form fields. */
+export const MAX_BODY_BYTES = MAX_RECEIPT_BYTES + 64 * 1024
+
+export const EXTENSIONS = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'application/pdf': 'pdf',
+} as const
+
+export interface UploadedFile {
   file: File
   contentType: ReceiptContentType
+}
+
+/** Checks an uploaded file's size and leading bytes; returns a message when it is unusable. */
+export async function checkFile(value: unknown): Promise<UploadedFile | { error: string }> {
+  if (!(value instanceof File) || value.size === 0) return { error: FILE_MESSAGES.missing }
+  if (value.size > MAX_RECEIPT_BYTES) return { error: FILE_MESSAGES.size }
+  const contentType = sniffReceiptType(new Uint8Array(await value.slice(0, 12).arrayBuffer()))
+  return contentType === null ? { error: FILE_MESSAGES.type } : { file: value, contentType }
+}
+
+/**
+ * Uploaded bytes are untrusted: never let the browser sniff them into HTML,
+ * and sandbox images so nothing runs from them on the app's origin. PDFs skip
+ * the sandbox (owner decision 2026-11-11) because browsers refuse to render a
+ * sandboxed PDF in the review page's iframe; their bytes were checked to start
+ * with %PDF- at upload and nosniff keeps them rendered as PDF.
+ */
+export function fileHeaders(contentType: ReceiptContentType): Record<string, string> {
+  return {
+    'Content-Type': contentType,
+    'Content-Disposition': 'inline',
+    'X-Content-Type-Options': 'nosniff',
+    ...(contentType === 'application/pdf' ? {} : { 'Content-Security-Policy': 'sandbox' }),
+    'Cache-Control': 'private, max-age=3600',
+  }
+}
+
+export interface ReceiptUpload extends UploadedFile {
+  vehicleId: number
 }
 
 export type ReceiptParseResult =
@@ -40,20 +77,9 @@ export async function parseReceiptUpload(
   const vehicleId = typeof body.vehicleId === 'string' ? parseId(body.vehicleId) : null
   if (vehicleId === null) fields.vehicleId = VEHICLE_MESSAGE
 
-  const file = body.file
-  let contentType: ReceiptContentType | null = null
-  if (!(file instanceof File) || file.size === 0) {
-    fields.file = FILE_MESSAGES.missing
-  } else if (file.size > MAX_RECEIPT_BYTES) {
-    fields.file = FILE_MESSAGES.size
-  } else {
-    contentType = sniffReceiptType(new Uint8Array(await file.slice(0, 12).arrayBuffer()))
-    if (contentType === null) fields.file = FILE_MESSAGES.type
-  }
+  const upload = await checkFile(body.file)
+  if ('error' in upload) fields.file = upload.error
 
-  if (Object.keys(fields).length > 0) return { ok: false, fields }
-  return {
-    ok: true,
-    value: { vehicleId: vehicleId!, file: file as File, contentType: contentType! },
-  }
+  if (vehicleId === null || 'error' in upload) return { ok: false, fields }
+  return { ok: true, value: { vehicleId, ...upload } }
 }

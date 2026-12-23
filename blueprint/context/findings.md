@@ -23,7 +23,7 @@ services and intervals as-is (tire rotation 5,000 mi / 6 months on both). No
 current requirement is lost.
 **Resolution:**
 
-### F-02 [P3] open - Merged attention counts are computed inline without a unit test
+### F-02 [P3] fixed - Merged attention counts are computed inline without a unit test
 
 **File:** worker/index.ts:135
 **Found:** 2026-11-08 by /audit independent (scope: current; lens: tests)
@@ -39,6 +39,8 @@ overdue, soon, and leftover items. Optional; no behavior change.
 **Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The count now lives in
 `statusByVehicle` at `worker/status.ts:214`. The new D1 test only checks that
 attention does not change after a battery record; no test pins the count itself.
+Fixed in feature 13: the count is now the pure `countAttention` in `shared/schedule.ts`,
+tested in `shared/renewals.test.ts`.
 
 ### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
 

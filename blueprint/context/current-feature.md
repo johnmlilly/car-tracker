@@ -3,7 +3,7 @@
 **From build-plan:** feature 13
 **Build attempt:** 1
 **Branch:** feature/registration-and-inspection-tracking
-**Status:** planned
+**Status:** verified
 
 ## Goal
 
@@ -35,20 +35,20 @@ before the review.
 
 ## Build steps
 
-- [ ] **1. Store renewals and compute status.** Add the `renewals` table and pure status functions in `shared/renewals.ts`.
+- [x] **1. Store renewals and compute status.** Add the `renewals` table and pure status functions in `shared/renewals.ts`.
   Done when: the migration applies in the D1 harness, and unit tests cover the status table below.
-- [ ] **2. Return renewals.** Add `renewals` to `GET /api/vehicles/:id`, and
+- [x] **2. Return renewals.** Add `renewals` to `GET /api/vehicles/:id`, and
   `nextExpiration` plus the new counts to every `Vehicle`. Move the count into a pure
   helper with a unit test.
   Done when: D1 tests cover no entries, current versus past entries, and no mixing between cars; existing vehicle tests still pass.
-- [ ] **3. Save, delete, and serve files.** Add the three routes below, sharing file
+- [x] **3. Save, delete, and serve files.** Add the three routes below, sharing file
   checks and file response headers with receipts.
   Done when: D1 and R2 tests cover each route's success and error rows, and all
   existing receipt tests pass unchanged.
-- [ ] **4. Show and renew on the vehicle page.** Add the Renewals section and drawer.
+- [x] **4. Show and renew on the vehicle page.** Add the Renewals section and drawer.
   Done when: on both cars a date can be set, renewed, and deleted, with and without a
   cost and file; the section, hero counts, and past entries update without a reload.
-- [ ] **5. Show the next expiration on home.**
+- [x] **5. Show the next expiration on home.**
   Done when: each card shows its earliest current expiration, or says none are set,
   and an overdue renewal shows in the card's chip and the page summary.
 
@@ -56,15 +56,15 @@ before the review.
 
 - `worker/db/schema.ts`, `migrations/` - the table
 - `shared/renewals.ts` (new) and its test - kinds, status, next
-- `shared/api.ts` - types below
+- `shared/schedule.ts` - count helper; `shared/api.ts` - types below
 - `worker/renewal.ts` (new) and its test - `parseRenewalInput`
 - `worker/routes/renewals.ts` (new), its D1 test, `worker/index.ts` - routes
-- `worker/receipt.ts`, `worker/routes/receipts.ts` - extract the shared file check and
+- `worker/receipt.ts`, `worker/routes/receipts.ts`, `worker/http.ts` - extract the shared file check and
   file response; no behavior change
 - `worker/serviceRecord.ts`, `worker/validate.ts` - reuse the cents rule and message
 - `worker/status.ts`, `worker/routes/vehicles.ts` and its D1 test - reads and counts
-- `src/Renewals.tsx`, `src/RenewalForm.tsx` (new), `src/VehiclePage.tsx`,
-  `src/VehicleDrawers.tsx` - section and drawer
+- `src/Renewals.tsx` (new) - section and its drawer; `src/RenewalForm.tsx` (new);
+  `src/VehiclePage.tsx`
 - `src/HomePage.tsx` - next expiration
 - `src/format.ts` and its test - month and year
 
