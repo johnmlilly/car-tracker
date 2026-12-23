@@ -163,7 +163,7 @@ Re-examined 2026-12-23 at ce03829: still open, with a smaller impact. The app ca
 edit a record, so a wrongly linked line can be set to Other (not tracked) from service
 history without SQL or re-entry. The migration rules are unchanged.
 
-### F-14 [P2] fixed - Reopening Edit before the list refreshes can silently undo the last edit
+### F-14 [P2] closed - Reopening Edit before the list refreshes can silently undo the last edit
 
 **File:** src/ServicesPage.tsx:302
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -180,8 +180,13 @@ it at once, or disable Edit until the refresh finishes. No current requirement i
 **Resolution:** Repaired 2026-12-23: the page shows the `PUT` response at once (`replace` in
 `useApi`) and drops any load in progress. With GETs delayed 4 seconds, a second edit
 prefills the saved values and keeps them, at 1280px and 390px.
+Closed 2026-12-23 at 3c3708f by /audit independent. Rerun in the built app with GETs
+delayed 4 seconds: the second edit prefilled the saved shop and kept it at both widths. A
+save made while the refresh after a delete was still loading showed the saved values and
+did not bring the deleted row back. F-17 is a separate path, dismissing the drawer
+before the save finishes; this repair did not cause it.
 
-### F-15 [P3] fixed - Focus is lost after an edit that moves the row to another year
+### F-15 [P3] closed - Focus is lost after an edit that moves the row to another year
 
 **File:** src/ServicesPage.tsx:287
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -197,8 +202,11 @@ current Edit button if it is shown, otherwise the page heading.
 **Resolution:** Repaired 2026-12-23: the drawer looks up the record's Edit button on close and
 falls back to the page heading. Checked in the built app for a move to another year, a row
 dropped by the filter, and Cancel, at 1280px and 390px.
+Closed 2026-12-23 at 3c3708f by /audit independent. Rerun in the built app at both widths:
+focus lands on the record's Edit button after a move to another year and after Cancel, and
+on the page heading when the filter drops the row.
 
-### F-16 [P3] fixed - Three edit guarantees can break without a failing test
+### F-16 [P3] closed - Three edit guarantees can break without a failing test
 
 **File:** worker/routes/serviceRecordEdit.d1.test.ts:252
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: tests)
@@ -218,3 +226,27 @@ service; and force a late statement to fail (for example a trigger that aborts i
 into `odometer_logs`), then assert a 500 and an unchanged `snapshot()`.
 **Resolution:** Repaired 2026-12-23: three D1 tests added. Each of the four breaks listed above
 now fails one of them in a scratch copy.
+Closed 2026-12-23 at 3c3708f by /audit independent. In a new scratch copy, passing `closed`
+for `released`, dropping the vehicle filter from `openDueItems`, dropping it from
+`loadClosures`, and running the statements one at a time each failed a test.
+
+### F-17 [P2] open - Dismissing the edit drawer during a save can lose the next edit
+
+**File:** src/ServicesPage.tsx:303
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Cancel is disabled while a save is running, but Escape (and, by the same
+`onOpenChange`, the close button, a tap outside, and a phone swipe) still closes the
+drawer. The `PUT` keeps running, and its result acts on whatever is open later.
+Reproduced in the built app at 1280px and 390px with `PUT` delayed 3 seconds:
+- Save record A, press Escape, open record B, and type. When A's save finishes, B's drawer
+  closes and the typing is gone.
+- Save a new shop on A, press Escape, and open A again. The form holds the old shop, so
+  changing only the total and saving puts the old shop back with no message.
+- If the dismissed save fails, no error is shown anywhere, against the coding standard
+  "never fail silently".
+It needs a slow connection and a dismissed drawer.
+**Suggested fix:** Ignore close requests from the edit drawer while its save is running, the
+way Cancel already is. For example, have `ServiceForm` report its saving state and skip
+`onOpenChange(false)` until it ends. The add-service drawer closes the same way and can
+share the fix. No current requirement is lost.
+**Resolution:**
