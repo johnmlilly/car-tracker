@@ -7,7 +7,7 @@ import type { ServiceRecordView } from '../shared/api'
 import { formatCents } from '../shared/money'
 import { DeleteControl } from './ConfirmDelete'
 import { formatDate } from './format'
-import { HISTORY_COLUMNS, recordCost, recordServices } from './history'
+import { editButtonId, HISTORY_COLUMNS, recordCost, recordServices } from './history'
 import { serviceIcon } from './serviceIcons'
 
 const money = (cents: number | null) => (cents === null ? '-' : formatCents(cents))
@@ -76,8 +76,7 @@ interface HistoryRowProps {
   toggleRef?: Ref<HTMLButtonElement>
   onToggle: () => void
   onViewReceipt: () => void
-  /** Gets the Edit button, for returning focus to it. */
-  onEdit: (button: HTMLElement) => void
+  onEdit: () => void
   onDeleted: () => void
 }
 
@@ -163,7 +162,8 @@ export function HistoryRow({ record, expanded, toggleRef, onToggle, onViewReceip
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={(e) => onEdit(e.currentTarget)}
+                id={editButtonId(record.id)}
+                onClick={onEdit}
                 aria-label={`Edit service on ${formatDate(record.date)}`}
               >
                 <Pencil aria-hidden />

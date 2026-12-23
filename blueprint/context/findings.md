@@ -163,7 +163,7 @@ Re-examined 2026-12-23 at ce03829: still open, with a smaller impact. The app ca
 edit a record, so a wrongly linked line can be set to Other (not tracked) from service
 history without SQL or re-entry. The migration rules are unchanged.
 
-### F-14 [P2] open - Reopening Edit before the list refreshes can silently undo the last edit
+### F-14 [P2] fixed - Reopening Edit before the list refreshes can silently undo the last edit
 
 **File:** src/ServicesPage.tsx:302
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -177,9 +177,11 @@ a slow connection and a quick second edit, and the old value is visible in the f
 **Suggested fix:** The `PUT` response already holds the refreshed
 `ServiceRecordsResponse`, but `ServiceForm` discards it. Pass it to `onSaved` and show
 it at once, or disable Edit until the refresh finishes. No current requirement is lost.
-**Resolution:**
+**Resolution:** Repaired 2026-12-23: the page shows the `PUT` response at once (`replace` in
+`useApi`) and drops any load in progress. With GETs delayed 4 seconds, a second edit
+prefills the saved values and keeps them, at 1280px and 390px.
 
-### F-15 [P3] open - Focus is lost after an edit that moves the row to another year
+### F-15 [P3] fixed - Focus is lost after an edit that moves the row to another year
 
 **File:** src/ServicesPage.tsx:287
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
@@ -192,9 +194,11 @@ and Cancel, return focus correctly. By the same mechanism, a row that stops matc
 the filter should lose focus too (not run).
 **Suggested fix:** When the saved button is no longer connected, focus the record's
 current Edit button if it is shown, otherwise the page heading.
-**Resolution:**
+**Resolution:** Repaired 2026-12-23: the drawer looks up the record's Edit button on close and
+falls back to the page heading. Checked in the built app for a move to another year, a row
+dropped by the filter, and Cancel, at 1280px and 390px.
 
-### F-16 [P3] open - Three edit guarantees can break without a failing test
+### F-16 [P3] fixed - Three edit guarantees can break without a failing test
 
 **File:** worker/routes/serviceRecordEdit.d1.test.ts:252
 **Found:** 2026-12-23 by /audit independent (scope: current; lens: tests)
@@ -212,4 +216,5 @@ record, and Minder unit tests green:
 second record also covers the item; edit with a Corolla record holding the same
 service; and force a late statement to fail (for example a trigger that aborts inserts
 into `odometer_logs`), then assert a 500 and an unchanged `snapshot()`.
-**Resolution:**
+**Resolution:** Repaired 2026-12-23: three D1 tests added. Each of the four breaks listed above
+now fails one of them in a scratch copy.

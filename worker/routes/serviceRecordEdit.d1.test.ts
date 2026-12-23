@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServiceRecordsResponse, VehicleDetailResponse } from '../../shared/api'
 import { addMonths, todayInEastern } from '../../shared/schedule'
 import app from '../index'
@@ -259,6 +259,44 @@ describe('PUT /api/service-records/:id against D1', () => {
 
     await edit(first, { items: [oilLine()] })
     expect(await closedBy()).toEqual({ 'Oil and filter change': second })
+  })
+
+  it('keeps a Minder item it still covers when another record covers it too', async () => {
+    await logCode('A')
+    const first = await createRecord(odyssey, { items: [oilLine()] })
+    await createRecord(odyssey, { items: [oilLine()] })
+    await edit(first, { shop: 'New', items: [oilLine()] })
+    expect(await closedBy()).toEqual({ 'Oil and filter change': first })
+  })
+
+  it("never lets another vehicle's record close a Minder item", async () => {
+    await logCode('A')
+    const id = await createRecord(odyssey, { items: [oilLine()] })
+    const other = await createRecord(corolla, { items: [tireLine()] })
+
+    await edit(id, { items: [tireLine()] })
+    await edit(other, { items: [oilLine()] })
+    expect(await closedBy()).toEqual({ 'Oil and filter change': null })
+
+    // A covering Corolla record must not take over an item the Odyssey record gives up.
+    await edit(id, { items: [oilLine()] })
+    await edit(id, { items: [tireLine()] })
+    expect(await closedBy()).toEqual({ 'Oil and filter change': null })
+  })
+
+  it('changes nothing when a write fails partway', async () => {
+    await logCode('A1')
+    const id = await createRecord(odyssey, { odometer: 30000, items: [oilLine()] })
+    const before = await snapshot()
+    await env.DB.prepare(
+      "CREATE TRIGGER fail_reading BEFORE INSERT ON odometer_logs BEGIN SELECT RAISE(ABORT, 'forced'); END",
+    ).run()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const res = await edit(id, { odometer: 31000, shop: 'New', items: [tireLine()] })
+    logged.mockRestore()
+    expect(res.status).toBe(500)
+    expect(await snapshot()).toEqual(before)
   })
 
   it('does not close a code logged after the service the same day', async () => {

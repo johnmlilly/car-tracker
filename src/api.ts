@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ErrorResponse } from '../shared/api'
 
 export class ApiError extends Error {
@@ -69,14 +69,17 @@ export type LoadState<T> =
 
 /**
  * Loads JSON from `url`. `retry` shows the loading state again; `refresh` keeps
- * current data on screen while refetching. Remount (via `key`) to change `url`.
+ * current data on screen while refetching. `replace` shows data the caller already
+ * has, such as a save's response, and drops any load in progress. Remount (via `key`) to change `url`.
  */
 export function useApi<T>(url: string) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const loading = useRef<AbortController>(null)
 
   useEffect(() => {
     const controller = new AbortController()
+    loading.current = controller
     apiRequest<T>(url, { signal: controller.signal }).then(
       (data) => setState({ status: 'ready', data }),
       (err: unknown) => {
@@ -99,5 +102,9 @@ export function useApi<T>(url: string) {
       setAttempt((n) => n + 1)
     },
     refresh: () => setAttempt((n) => n + 1),
+    replace: (data: T) => {
+      loading.current?.abort()
+      setState({ status: 'ready', data })
+    },
   }
 }

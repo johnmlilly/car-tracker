@@ -17,6 +17,7 @@ import { formatCents } from '../shared/money'
 import { AddDropdown, type AddMenuProps } from './AddMenu'
 import { centsToInput, formatDate } from './format'
 import {
+  editButtonId,
   filterRecords,
   groupByYear,
   HISTORY_COLUMNS,
@@ -155,7 +156,7 @@ function Records({
   /** Record to open and scroll to when the list first appears. */
   targetId: number | null
   onClear: () => void
-  onEdit: (record: ServiceRecordView, button: HTMLElement) => void
+  onEdit: (record: ServiceRecordView) => void
   onChanged: () => void
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set(targetId === null ? [] : [targetId]))
@@ -222,7 +223,7 @@ function Records({
                 toggleRef={record.id === targetId ? targetToggle : undefined}
                 onToggle={() => toggle(record.id)}
                 onViewReceipt={() => viewer.show(record)}
-                onEdit={(button) => onEdit(record, button)}
+                onEdit={() => onEdit(record)}
                 onDeleted={onChanged}
               />
             ))}
@@ -245,10 +246,7 @@ function Records({
   )
 }
 
-interface EditTarget {
-  record: ServiceRecordView
-  returnFocus: HTMLElement
-}
+const HEADING_ID = 'service-history-heading'
 
 function formValues(record: ServiceRecordView): ServiceFormValues {
   return {
@@ -266,30 +264,33 @@ function formValues(record: ServiceRecordView): ServiceFormValues {
 
 function EditServiceDrawer({
   data,
-  target,
+  record,
   open,
   onOpenChange,
-  onChanged,
+  onSaved,
 }: {
   data: ServiceRecordsResponse
-  target: EditTarget | null
+  record: ServiceRecordView | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onChanged: () => void
+  /** Gets the vehicle's records as they stand after the edit. */
+  onSaved: (data: ServiceRecordsResponse) => void
 }) {
-  if (!target) return null
-  const { record, returnFocus } = target
+  if (!record) return null
   const close = () => onOpenChange(false)
   return (
     <ResponsiveDrawer
       open={open}
       onOpenChange={onOpenChange}
-      returnFocus={returnFocus}
+      // The edit can move the row, or drop it from a filtered list.
+      returnFocus={() =>
+        document.getElementById(editButtonId(record.id)) ?? document.getElementById(HEADING_ID)
+      }
       title="Edit service"
       subtitle={`${data.vehicle.name} · ${formatDate(record.date)}`}
       icon={Pencil}
     >
-      <ServiceForm
+      <ServiceForm<ServiceRecordsResponse>
         key={record.id}
         vehicleId={data.vehicle.id}
         today={data.today}
@@ -299,9 +300,9 @@ function EditServiceDrawer({
         submitMethod="PUT"
         submitLabel="Save changes"
         resetOnSave={false}
-        onSaved={() => {
+        onSaved={(saved) => {
           close()
-          onChanged()
+          onSaved(saved)
         }}
         onCancel={close}
       />
@@ -313,22 +314,28 @@ function ServicesContent({
   data,
   targetId,
   onChange,
+  onReplace,
 }: {
   data: ServiceRecordsResponse
   targetId: number | null
+  /** Refetch the page. */
   onChange: () => void
+  /** Show newer data without a refetch. */
+  onReplace: (data: ServiceRecordsResponse) => void
 }) {
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER)
   const drawer = useDrawer<VehicleDrawer>()
   const openDrawer: AddMenuProps['onChoose'] = (kind, returnFocus) => drawer.show({ kind, returnFocus })
-  const editor = useDrawer<EditTarget>()
+  const editor = useDrawer<ServiceRecordView>()
   const { vehicle } = data
 
   return (
     <>
       <section className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold sm:text-[32px]">Service history</h1>
+          <h1 id={HEADING_ID} tabIndex={-1} className="text-[26px] font-bold outline-none sm:text-[32px]">
+            Service history
+          </h1>
           <p className="mt-0.5 text-sm text-ink-3">{vehicle.name} · every service on record, newest first</p>
           {data.records.length > 0 && <Stats records={data.records} />}
         </div>
@@ -345,7 +352,7 @@ function ServicesContent({
             records={filterRecords(data.records, filter)}
             targetId={targetId}
             onClear={() => setFilter(NO_FILTER)}
-            onEdit={(record, returnFocus) => editor.show({ record, returnFocus })}
+            onEdit={editor.show}
             onChanged={onChange}
           />
         </>
@@ -353,10 +360,10 @@ function ServicesContent({
       <VehicleBar vehicle={vehicle} current="history" onChoose={openDrawer} />
       <EditServiceDrawer
         data={data}
-        target={editor.value}
+        record={editor.value}
         open={editor.open}
         onOpenChange={editor.setOpen}
-        onChanged={onChange}
+        onSaved={onReplace}
       />
       <VehicleDrawers
         vehicle={vehicle}
@@ -380,7 +387,9 @@ export function ServicesPage({ id }: { id: number }) {
       backHref={`/vehicles/${id}`}
       backLabel="Schedule"
     >
-      {(data, refresh) => <ServicesContent data={data} targetId={targetId} onChange={refresh} />}
+      {(data, refresh, replace) => (
+        <ServicesContent data={data} targetId={targetId} onChange={refresh} onReplace={replace} />
+      )}
     </PageShell>
   )
 }

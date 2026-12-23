@@ -12,7 +12,7 @@ interface PageShellProps<T> {
   notFoundText?: string
   backHref?: string
   backLabel?: string
-  children: (data: T, refresh: () => void) => ReactNode
+  children: (data: T, refresh: () => void, replace: (data: T) => void) => ReactNode
 }
 
 /** Back link plus loading, error, and not-found states around a `useApi` load. */
@@ -26,7 +26,7 @@ export function PageShell<T>({
   backLabel = 'Garage',
   children,
 }: PageShellProps<T>) {
-  const { state, retry, refresh } = useApi<T>(url)
+  const { state, retry, refresh, replace } = useApi<T>(url)
 
   return (
     <>
@@ -45,7 +45,7 @@ export function PageShell<T>({
           <p className="text-ink-3">{notFoundText}</p>
         </>
       )}
-      {state.status === 'ready' && children(state.data, refresh)}
+      {state.status === 'ready' && children(state.data, refresh, replace)}
     </>
   )
 }

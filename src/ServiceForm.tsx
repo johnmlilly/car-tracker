@@ -35,11 +35,12 @@ export interface ExtraFieldHelpers {
   clearError: (key: string) => void
 }
 
-interface ServiceFormProps {
+/** `T` is the response body of the submit endpoint. */
+interface ServiceFormProps<T> {
   vehicleId: number
   today: string
   services: { id: number; name: string }[]
-  onSaved: () => void
+  onSaved: (response: T) => void
   /** Prefill; the manual entry form starts blank. */
   initial?: ServiceFormValues
   /** Defaults to the vehicle's service-records endpoint. */
@@ -67,7 +68,7 @@ const newLine = (): Line => ({ key: nextKey++, serviceId: '', description: '', a
 
 const ErrorText = FieldError
 
-export function ServiceForm({
+export function ServiceForm<T = unknown>({
   vehicleId,
   today,
   services,
@@ -82,7 +83,7 @@ export function ServiceForm({
   conflictMessage,
   resetOnSave = true,
   onCancel,
-}: ServiceFormProps) {
+}: ServiceFormProps<T>) {
   const id = useId()
   const [date, setDate] = useState(initial?.date ?? today)
   const [odometer, setOdometer] = useState(initial?.odometer ?? '')
@@ -155,7 +156,7 @@ export function ServiceForm({
   async function save(body: ServiceRecordInput) {
     setSaving(true)
     setFormError(null)
-    const result = await submitJson<unknown>(submitUrl, submitMethod, { ...body, ...extraBody })
+    const result = await submitJson<T>(submitUrl, submitMethod, { ...body, ...extraBody })
     setSaving(false)
     if (result.ok) {
       if (resetOnSave) {
@@ -166,7 +167,7 @@ export function ServiceForm({
         setLines([newLine()])
         setSaved(true)
       }
-      onSaved()
+      onSaved(result.data)
     } else if ('fields' in result) {
       setFieldErrors(result.fields)
     } else {
