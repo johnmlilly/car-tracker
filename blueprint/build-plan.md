@@ -28,8 +28,8 @@ Do not renumber completed features; their archived specs refer to these IDs.
 
 ### Milestone 3 - Renewals and reminders
 
-- [ ] 13. **Registration, inspection, and emissions tracking** - each vehicle page gets a section with the Virginia registration, safety inspection, and emissions expiration dates, entered by hand from the sticker or DMV notice; each is independent with its own OK / soon / overdue status (soon: 60 days for registration and emissions, 30 for inspection), inspection is month and year and expires at month end, and emissions can be marked not required per vehicle; renewing enters a new date and keeps the old one as history, with optional cost and photo or PDF; registration shows "Emissions needed first" when emissions expires before registration is due; home cards show the next expiration
-- [ ] 14. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge; covers service items and registration, inspection, and emissions
+- [ ] 13. **Registration and inspection tracking** - each vehicle page gets a section with the Virginia registration and safety inspection expiration dates, entered by hand from the sticker or DMV notice; each is independent with its own OK / soon / overdue status (soon: 60 days for registration, 30 for inspection), and inspection is month and year and expires at month end; renewing enters a new date and keeps the old one as history, with optional cost and photo or PDF; home cards show the next expiration, and both dates count in the soon and overdue chips
+- [ ] 14. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge; covers service items, registration, and inspection
 
 ### Milestone 4 - Code health
 

@@ -65,14 +65,13 @@ on top. These rules drive several features; keep them consistent.
 - Each vehicle page shows when each was last done (date and miles, plus time and
   miles since) from the newest confirmed record, linked to that record.
 
-**Registration, inspection, and emissions (both vehicles)**
-- Three independent expiration dates, entered by hand; no DMV lookup. Inspection is
-  month and year, expiring at month end. Emissions can be "not required".
-- **Soon** within 60 days (registration, emissions) or 30 days (inspection);
-  **overdue** past the date.
-- Registration shows "Emissions needed first" when emissions expires before
-  registration is due.
+**Registration and inspection (both vehicles)**
+- Two independent expiration dates, entered by hand; no DMV lookup. Inspection is
+  month and year, expiring at month end.
+- **Soon** within 60 days (registration) or 30 days (inspection); **overdue** past
+  the date. Both count toward the soon and overdue counts.
 - Renewing adds a new date and keeps the old one as history.
+- Emissions is not tracked: neither vehicle needs a test.
 
 **Closing items (both vehicles)**
 - A confirmed service record closes only the items it covers. Uncovered items from
@@ -124,7 +123,7 @@ Milestone 2 - Receipts
     Minder items it closed stay in step.
 
 Milestone 3 - Renewals and reminders
-13. **Registration, inspection, and emissions tracking** - hand-entered Virginia
+13. **Registration and inspection tracking** - hand-entered Virginia
     expiration dates per vehicle with status, renewal history, and optional cost
     and file; next expiration on home cards.
 14. **Email reminders** - Resend weekly digest, next-morning overdue alert,
@@ -235,13 +234,11 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 ### renewals (feature 13)
 - `id` (int, pk)
 - `vehicleId` (fk -> vehicles)
-- `kind` (enum: `registration` | `inspection` | `emissions`)
+- `kind` (enum: `registration` | `inspection`)
 - `expiresOn` (date) - inspection stores the last day of its month
 - `costCents` (int, nullable)
 - `r2Key`, `contentType` (text, nullable) - optional photo or PDF
 - Latest `expiresOn` per vehicle and kind is current; older rows are history.
-
-> TODO: feature 13 decides where "emissions not required" is stored per vehicle.
 
 ### reminder_sends
 - `id` (int, pk)
@@ -293,7 +290,7 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
   due, where last done links to its record (feature 9). Minder due items sit in the
   same grid with a code chip. An Other maintenance section lists no-interval
   services with last done and time/miles since (feature 11). A section shows
-  registration, inspection, and emissions with status and Renew (feature 13).
+  registration and inspection with status and Renew (feature 13).
 - **Service history** (`/vehicles/:id/services`) - full list newest first, grouped
   by year with count and total; summary stats; search, service-group filters, and a
   "has receipt" toggle. A row expands to its line items with amounts,
@@ -329,7 +326,5 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - How feature 11 marks a service as other maintenance: inspection services (for
   example Multi-point inspection) also have no Corolla schedule item, so "no
   schedule item" alone would list them too.
-- Whether each vehicle needs emissions, and which renewals registration depends on
-  (confirm against DMV notices before feature 13).
 - Feature 10's exact layout is not specified; `/prototype` can settle it first.
 - Worker, D1, and R2 names and Access policy (feature 1).
