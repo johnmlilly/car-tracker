@@ -1,12 +1,14 @@
 # Spec: Obsidian live view
 
-**Status:** draft, not in the build plan yet
+**From build-plan:** feature 20, after feature 13
+**Status:** draft
+**Depends on:** feature 13 (renewals) merged, migrated, and deployed
 **Chosen layouts:** A (`table`) on the dashboard and D (`car`) in each car's note
-**Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#cards`, `#due`, `#car`, `#states`)
+**Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#car`, `#states`)
 
 ## Goal
 
-See each car's mileage, what's due, and recent service inside an Obsidian note.
+See each car's mileage, what's due, renewals, and recent service inside an Obsidian note.
 Capture, review, edits, and due calculations stay in car-tracker.
 
 ## In scope
@@ -19,8 +21,8 @@ Capture, review, edits, and due calculations stay in car-tracker.
 
 - Writing or syncing notes, or copying receipts into the vault.
 - Editing or capturing from Obsidian.
-- Registration, inspection, and emissions dates: the app has none until feature 13,
-  so any vault table for them stays.
+- Adding or renewing a registration or inspection date, or opening its file, from
+  Obsidian. The block links to the vehicle page instead.
 - Publishing to the Obsidian community plugin list.
 
 ## Who owns what
@@ -28,12 +30,12 @@ Capture, review, edits, and due calculations stay in car-tracker.
 | Data | Source of truth |
 |---|---|
 | Mileage, due status, service records, receipts | car-tracker |
-| Expiration dates | Vault, until feature 13 ships |
+| Registration and inspection dates | car-tracker |
 | Free-form notes and plans | Vault |
 
-The vault's own service records, mileage, and due tables will be removed. Order:
+The vault's own service records, mileage, due, and expiration tables will be removed. Order:
 
-1. Add any vault record missing from car-tracker.
+1. Add any vault record or expiration date missing from car-tracker.
 2. Check both cars' mileage and due status in the app.
 3. Replace the vault tables with the blocks.
 4. Delete the old service record notes, after a vault backup.
@@ -54,12 +56,17 @@ No new endpoints. All calls are GET.
 
 | Call | Used for |
 |---|---|
-| `/api/vehicles` | matching names, mileage, attention counts |
-| `/api/vehicles/:id` | every service with status, last done, and next due |
+| `/api/vehicles` | matching names, mileage, attention counts (services and renewals) |
+| `/api/vehicles/:id` | every service with status, last done, and next due; `renewals` |
 | `/api/vehicles/:id/service-records` | recent history (`car`) |
 
 - Use `status` as the API returns it. Reuse `gridEntries` and `describeCountdown`
   from `shared/scheduleView.ts` for order and wording, so vault and app agree.
+- `table` lists soon and overdue renewals under Needs attention, with a second table of
+  every current date. `car` has a Renewals section.
+- Show dates as the app does: `RENEWAL_LABELS` and `formatExpiration` (inspection is
+  month and year). Move them from `src/format.ts` to `shared/format.ts` so both use them.
+  A date that isn't set shows "Not set".
 - Include `dueItems` (open Minder items with no schedule item); they are overdue.
 - Fetch when a block renders and on Refresh; no background polling. Blocks rendered together share one request per URL.
 - Save the last good response with its time in `app.saveLocalStorage`, which stays on
@@ -100,6 +107,7 @@ that isn't JSON as a rejected token.
 
 ## Files
 
+- `shared/format.ts`, `src/format.ts`: shared renewal formatting
 - `worker/readOnlyToken.ts` and its test; registered in `worker/index.ts`
 - `obsidian-plugin/`: `manifest.json` (`isDesktopOnly: false`, `minAppVersion: 1.11.4`),
   `styles.css`, `src/` for the plugin, options parser, client, and views
