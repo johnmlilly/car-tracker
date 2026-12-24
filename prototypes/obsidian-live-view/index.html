@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- PROTOTYPE, throwaway. Question: how should the car-tracker block embed in an Obsidian note?
+     Four variants, switchable via #table #cards #due #car, inside a mock of the host note. Sample data. -->
+<title>Obsidian car views</title>
+<meta name="claude:search" content="Prototype comparing four ways a car maintenance block could sit inside an Obsidian note: a table, cards, a combined due list, and a full panel on one car's note. A bottom bar switches layout and connection state. Dark, monospaced note styling with sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a1a1a;--ink:#dcdcdc;--dim:#a0a4ac;--line:#33415a;--head:#111828;--link:#60a5fa;--rule:#f5a524;--dot:#10b981;--over:#ff7b72;--soon:#f2b84b;--ok:#4ac38a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+main{max-width:720px;margin:auto;padding:28px 20px 190px}
+h1{font-size:28px;line-height:1.15;margin:0 0 20px}h2{font-size:21px;margin:36px 0 14px}h3{font-size:16px;margin:22px 0 6px}
+a{color:var(--link);text-underline-offset:4px}
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);font-size:14px}
+th{background:var(--head);color:var(--link);text-align:left;border-bottom:2px solid var(--rule)}th,td{padding:9px 10px;vertical-align:top}
+td+td,th+th{padding-left:4px}
+small,.dim{color:var(--dim);font-size:13px}p{margin:0 0 6px}
+.st{font-weight:600;white-space:nowrap}.st::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:7px}
+td .st{white-space:normal}
+.overdue{color:var(--over)}.soon{color:var(--soon)}.ok{color:var(--ok)}
+.foot{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:space-between;margin-top:6px}
+.foot a,.foot button{min-height:44px;display:inline-flex;align-items:center;font-size:13px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0 8px}
+.foot button{color:var(--link);text-decoration:underline;text-underline-offset:4px;padding:0}
+.warn{border:1px solid var(--soon);border-radius:6px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:#1f2124}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.big{font-size:27px;font-weight:700;line-height:1.15;margin-top:12px}
+.bar{height:6px;border-radius:3px;background:#363a42;margin:10px 0;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+ul.due{list-style:none;margin:0;padding:0}.due li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-bottom:1px solid #2e3440}
+.due .st{text-align:right}
+.props{font-size:14px;color:var(--dim);border-bottom:1px solid #2e3440;padding-bottom:14px}
+.stat{font-size:32px;font-weight:700;line-height:1.1}
+.rows .bar{grid-column:1/-1;margin:4px 0 0}
+aside{margin-top:44px;border-top:2px dashed #555;padding-top:16px;font-family:system-ui,sans-serif}
+pre{overflow-x:auto;background:#111;padding:12px;border-radius:6px;font-size:14px}
+#sw{position:fixed;left:50%;bottom:14px;translate:-50% 0;width:min(430px,calc(100% - 24px));background:#fff;color:#111;border-radius:16px;padding:6px 8px;box-shadow:0 6px 26px #000a;font-family:system-ui,sans-serif}
+#sw div{display:flex;align-items:center;justify-content:space-between}#sw button{min-width:44px;min-height:44px;font-size:20px}
+#sw label{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
+select{font:16px system-ui;min-height:44px;color:#111;background:#eee;border:0;border-radius:8px;padding:0 8px}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+</style></head><body>
+<main id="m"></main>
+<nav id="sw" aria-label="Prototype controls"><div><button id="prev" aria-label="Previous layout">←</button><strong id="nm" aria-live="polite"></strong><button id="next" aria-label="Next layout">→</button></div>
+<label for="state">Connection <select id="state"><option value="live">Online</option><option value="offline">Offline, saved copy</option><option value="token">Token rejected</option><option value="empty">Offline, nothing saved</option></select></label></nav>
+<script>{
+const $=i=>document.getElementById(i);
+const cars=[
+ {n:'Odyssey',full:'2024 Honda Odyssey',mi:'41,200',last:['Aug 14','Oil and filter change','Example Auto','$62.40'],items:[
+  ['Tire rotation','overdue','1,300 mi overdue',1.26,'Last 34,900 mi, due 39,900 mi'],
+  ['Oil and filter change','soon','800 mi left',.84,'Last 37,000 mi, due 42,000 mi'],
+  ['Engine air filter','ok','10,800 mi left',.64,'Last 22,000 mi, due 52,000 mi'],
+  ['Brake fluid','ok','14 months left',.61,'Due Feb 2028'],
+  ['Cabin air filter','ok','9,500 mi left',.37,'Last 35,700 mi, due 50,700 mi']],
+  hist:[['Aug 14','Oil and filter change','$62.40'],['Mar 2','Tire rotation','$29.95']]},
+ {n:'Corolla',full:'2019 Toyota Corolla',mi:'70,450',last:['Nov 2','Oil and filter change, tire rotation','Example Auto','$94.15'],items:[
+  ['Oil and filter change','ok','3,050 mi left',.39,'Last 68,500 mi, due 73,500 mi']]}];
+const st=(s,t)=>`<span class="st ${s}">${t}</span>`,bar=i=>`<div class="bar ${i[1]}"><i style="width:${Math.min(100,i[3]*100)}%"></i></div>`;
+const due=c=>c.items.filter(i=>i[1]!='ok'),lnk=(t)=>`<a href="#" data-x>${t}</a>`;
+let state='live';
+const wrap=h=>{
+ if(state=='empty')return`<div class="warn"><p><b>Can't reach car-tracker.</b></p>Nothing is saved on this device yet. Connect and try again.<div class="foot"><button data-x>Try again</button></div></div>`;
+ return(state=='token'?`<div class="warn"><b>car-tracker rejected the token.</b> Check it in Settings, Car Tracker. Showing the saved copy.</div>`:'')+h+
+ `<div class="foot"><small>${state=='live'?'Updated just now':(state=='offline'?'Offline. ':'')+'As of Dec 23, 8:14 PM'}</small><button data-x>Refresh</button>${lnk('Add receipt in app')}</div>`};
+const expiry=`<h2>Expirations</h2><table><tr><th>Car</th><th>What</th><th>Expires</th></tr><tr><td>${lnk('Odyssey')}</td><td>Registration</td><td>May 31, 2027</td></tr><tr><td>${lnk('Corolla')}</td><td>Inspection</td><td>Oct 31, 2027</td></tr></table><p class="dim" style="margin-top:8px">Still your own vault table. The app doesn't track these yet.</p>`;
+const home=b=>`<h1>Dashboard</h1><h2>Cars</h2>${wrap(b)}${expiry}`;
+const V={
+ table:{t:'A: Table',src:'view: table',why:'Closest to your current Cars table, but every column fits on a phone. Shows only what needs attention.',r:()=>home(`<table><tr><th>Car</th><th>Miles</th><th>Needs attention</th></tr>${cars.map(c=>`<tr><td>${lnk(c.n)}</td><td>~${c.mi}</td><td>${due(c).map(i=>`<p>${st(i[1],i[0])}<br>${i[2]}</p>`).join('')||st('ok','Nothing due')}</td></tr>`).join('')}</table>`)},
+ cards:{t:'B: Cards',src:'view: cards',why:'One card per car, led by its most urgent service. Shows what comes next even when nothing is due. Takes the most height.',r:()=>home(`<div class="cards">${cars.map(c=>{const i=c.items[0],o=due(c).slice(1);return`<div class="card"><div class="top"><b>${lnk(c.n)}</b><small>~${c.mi} mi</small></div><div class="big ${i[1]}">${i[2]}</div><div>${i[0]}</div>${bar(i)}${o.map(x=>`<p>${st(x[1],'Soon')} ${x[0]}, ${x[2]}</p>`).join('')}<small>Last service ${c.last[0]}: ${c.last[1]}, ${c.last[3]}</small></div>`}).join('')}</div>`)},
+ due:{t:'C: Due list',src:'view: due',why:'One list across both cars, most urgent first. Shortest option, and works like a to-do list. Mileage takes a back seat.',r:()=>home(`<ul class="due">${cars.flatMap(c=>due(c).map(i=>`<li><b>${i[0]}</b>${st(i[1],i[2])}<small>${lnk(c.n)}, ~${c.mi} mi</small></li>`)).join('')}<li><b>Nothing due</b>${st('ok','OK')}<small>${lnk('Corolla')}, ~70,450 mi</small></li></ul>`)},
+ car:{t:'D: Car note',src:'view: car\nvehicle: Odyssey',why:"Goes in one car's own note, alongside A, B or C on the dashboard. Shows every service and recent history above your own notes.",r:()=>{const c=cars[0];return`<h1>Odyssey</h1><div class="props">type: vehicle<br>year: 2024</div><h2>Maintenance</h2>${wrap(`<div class="stat">~${c.mi} mi</div><p class="dim">1 overdue, 1 soon</p><ul class="due rows">${c.items.map(i=>`<li><b>${i[0]}</b>${st(i[1],i[2])}<small>${i[4]}</small>${bar(i)}</li>`).join('')}</ul><h3>Recent service</h3><table><tr><th>Date</th><th>Work</th><th>Total</th></tr>${c.hist.map(h=>`<tr>${h.map((x,k)=>`<td>${k?x:lnk(x)}</td>`).join('')}</tr>`).join('')}</table>`)}<h2>My notes</h2><p>Your own writing stays here. The block never edits the note.</p>`}}};
+const K=Object.keys(V);let cur='table';
+const draw=()=>{const h=location.hash.slice(1);cur=V[h]?h:cur;const v=V[cur];$('nm').textContent=v.t;
+ $('m').innerHTML=v.r()+`<aside><p><b>Prototype, sample data.</b> ${v.why}</p><p class="dim">What you'd type in the note:</p><pre>\`\`\`car-tracker\n${v.src}\n\`\`\`</pre></aside>`};
+const go=d=>{location.hash=K[(K.indexOf(cur)+d+K.length)%K.length];scrollTo(0,0)};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('state').onchange=e=>{state=e.target.value;draw()};
+addEventListener('hashchange',draw);addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea'))return;if(e.key=='ArrowLeft')go(-1);if(e.key=='ArrowRight')go(1)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-x]'))e.preventDefault()});draw();
+}</script></body></html>
