@@ -1,6 +1,7 @@
 # Spec: Obsidian live view
 
 **Status:** draft, not in the build plan yet
+**Chosen layouts:** A (`table`) on the dashboard and D (`car`) in each car's note
 **Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#cards`, `#due`, `#car`, `#states`)
 
 ## Goal
@@ -30,17 +31,21 @@ Capture, review, edits, and due calculations stay in car-tracker.
 | Expiration dates | Vault, until feature 13 ships |
 | Free-form notes and plans | Vault |
 
-Before removing a mileage, due, or service-record table from the vault, check that
-every record in it exists in car-tracker. Until then the two can disagree.
+The vault's own service records, mileage, and due tables will be removed. Order:
+
+1. Add any vault record missing from car-tracker.
+2. Check both cars' mileage and due status in the app.
+3. Replace the vault tables with the blocks.
+4. Delete the old service record notes, after a vault backup.
 
 ## Block options
 
 | Option | Values | Default |
 |---|---|---|
-| `view` | `table`, `cards`, `due`, `car` | `table` |
+| `view` | `table`, `car` | `table` |
 | `vehicle` | part of a vehicle name, any case; must match exactly one | all vehicles; required for `car` |
 
-Build only the views chosen from the prototype. An unknown option or a name that
+An unknown option or a name that
 matches no vehicle, or several, shows a message naming the problem.
 
 ## Data
@@ -51,17 +56,20 @@ No new endpoints. All calls are GET.
 |---|---|
 | `/api/vehicles` | matching names, mileage, attention counts |
 | `/api/vehicles/:id` | every service with status, last done, and next due |
-| `/api/vehicles/:id/service-records` | last service and recent history (`cards`, `car`) |
+| `/api/vehicles/:id/service-records` | recent history (`car`) |
 
 - Use `status` as the API returns it. Reuse `gridEntries` and `describeCountdown`
   from `shared/scheduleView.ts` for order and wording, so vault and app agree.
 - Include `dueItems` (open Minder items with no schedule item); they are overdue.
-- Fetch when a block renders. Blocks rendered together share one request per URL.
+- Fetch when a block renders and on Refresh; no background polling. Blocks rendered together share one request per URL.
 - Save the last good response with its time in `app.saveLocalStorage`, which stays on
   the device and out of the vault.
 - Render text with Obsidian's `createEl`, never `innerHTML`.
 
 ## States
+
+"Offline" means this device couldn't reach the app on that request. It isn't a mode
+anyone turns on, and the next successful request clears it.
 
 | State | Shows |
 |---|---|
@@ -83,6 +91,8 @@ that isn't JSON as a rejected token.
 - Keep the secret in Obsidian's `SecretStorage` (1.11.4 or later), not in plugin
   settings, so it isn't in `data.json`. Enter it once per device.
 - Require an `https://` app URL.
+- Service tokens expire. Note the expiry date when creating one; an expired token shows
+  the rejected-token state.
 - **Read-only check:** on `/api/*` requests other than GET and HEAD, the Worker decodes
   the `Cf-Access-Jwt-Assertion` payload and returns 403 if it has a `common_name`
   claim, which marks a service token. Access has already verified the token, and this
@@ -102,7 +112,7 @@ that isn't JSON as a rejected token.
    POST, PUT, and DELETE, and the owner's login and local dev still write.
 2. **Connect.** Settings and one plain `table` view. Done when it shows live data in
    Obsidian on desktop and iPhone.
-3. **Chosen views and states.** Done when each view and every state above works at phone
+3. **Car view and states.** Done when both views and every state above work at phone
    width, in light and dark themes.
 4. **Install notes.** Copy `main.js`, `manifest.json`, and `styles.css` to
    `<vault>/.obsidian/plugins/car-tracker/`, then enable the plugin on each device.
@@ -112,8 +122,3 @@ that isn't JSON as a rejected token.
 - Unit (`npm test`): read-only check, options parser, vehicle matching, response
   classification (JSON, login page, error, offline).
 - Manual: desktop and iPhone, online, airplane mode, and a wrong token.
-
-## Open questions
-
-1. Which views to build. Suggested: `table` on the dashboard and `car` in each car's note.
-2. Whether existing vault service records are all in car-tracker.
