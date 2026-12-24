@@ -1,7 +1,7 @@
 # Spec: Obsidian live view
 
 **From build-plan:** feature 20, after feature 13
-**Status:** draft
+**Status:** reviewed, ready to build after feature 13
 **Depends on:** feature 13 (renewals) merged, migrated, and deployed
 **Chosen layouts:** A (`table`) on the dashboard and D (`car`) in each car's note
 **Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#car`, `#states`)
@@ -47,8 +47,8 @@ The vault's own service records, mileage, due, and expiration tables will be rem
 | `view` | `table`, `car` | `table` |
 | `vehicle` | part of a vehicle name, any case; must match exactly one | all vehicles; required for `car` |
 
-An unknown option or a name that
-matches no vehicle, or several, shows a message naming the problem.
+An unknown option, or a name that matches no vehicle or several, shows a message
+naming the problem.
 
 ## Data
 
@@ -73,6 +73,20 @@ No new endpoints. All calls are GET.
   the device and out of the vault.
 - Render text with Obsidian's `createEl`, never `innerHTML`.
 
+## Recent service and links
+
+- `car` shows the 5 newest service records, then an "All service history" link.
+
+| Link | Opens |
+|---|---|
+| Car name in `table` | that car's vault note, or its app page if no note is set |
+| "Open in app" in `car` | `/vehicles/:id` |
+| Recent service date | `/vehicles/:id/services?record=<record id>` |
+| All service history | `/vehicles/:id/services` |
+| Add receipt in app | `/receipts/new?vehicle=<id>` in `car`, `/receipts/new` in `table` |
+
+Plugin settings have one optional note name per vehicle for the first link.
+
 ## States
 
 "Offline" means this device couldn't reach the app on that request. It isn't a mode
@@ -95,7 +109,7 @@ that isn't JSON as a rejected token.
   the app's Access application.
 - The plugin sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` with
   `requestUrl`, which isn't subject to browser CORS.
-- Keep the secret in Obsidian's `SecretStorage` (1.11.4 or later), not in plugin
+- Keep the secret in Obsidian's `SecretStorage` (1.11.4 or later; owner has 1.16.2), not in plugin
   settings, so it isn't in `data.json`. Enter it once per device.
 - Require an `https://` app URL.
 - Service tokens expire. Note the expiry date when creating one; an expired token shows
