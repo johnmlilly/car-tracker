@@ -1,7 +1,7 @@
 # Spec: Obsidian live view
 
 **Status:** draft, not in the build plan yet
-**Prototype:** `index.html` in this folder (`#table`, `#cards`, `#due`, `#car`)
+**Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#cards`, `#due`, `#car`, `#states`)
 
 ## Goal
 
