@@ -2,7 +2,7 @@
 
 > Tuned by `/onboard` and updated as features land. Installed: React + TypeScript
 > + Vite client, Hono API on Cloudflare Workers, D1 + Drizzle, Cloudflare Access.
-> Planned but not added: R2, receipt extraction, Resend, and Cron Triggers. Add
+> Planned but not added: R2 and receipt extraction. Add
 > their conventions when the first feature that uses them lands.
 
 ## Stack
@@ -48,7 +48,8 @@
   `NativeSelect`, `FormActions`). shadcn components live in `src/components/ui/`
   and `cn` in `src/lib/utils.ts`; import them through the `@/` alias (`src/`).
   Drawers go through `ResponsiveDrawer` (right sheet, bottom sheet under 640px).
-- Worker: `worker/index.ts` is the Hono app under `/api`. Request validation
+- Worker: `worker/main.ts` is the entry (`fetch` and the `scheduled` reminder run);
+  `worker/index.ts` is the Hono app under `/api`. Request validation
   lives in pure functions beside it (`worker/baseline.ts`,
   `worker/odometer.ts`); the schema is `worker/db/schema.ts`.
 - Shared: `shared/` holds code used by both the client and the Worker:
@@ -107,6 +108,8 @@
 - "Today" is computed on the server in `America/New_York` (`todayInEastern`).
   Dates are `YYYY-MM-DD` strings and mileage is integer miles.
 
+- The daily cron run is `runReminders` in `worker/reminders.ts`. It must be safe to
+  repeat, and errors must not include the recipient's address.
 - Treat receipt uploads and AI extraction output as untrusted: validate on the
   server before writing records, and require user confirmation before extracted
   data becomes service records.

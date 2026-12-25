@@ -131,6 +131,13 @@ export const renewals = sqliteTable(
   ],
 )
 
+/** Overdue items the owner has been emailed about; a row goes away once its item isn't overdue. */
+export const overdueAlerts = sqliteTable('overdue_alerts', {
+  itemKey: text('item_key').primaryKey(),
+  /** Eastern date of the email. */
+  alertedOn: text('alerted_on').notNull(),
+})
+
 export const serviceRecords = sqliteTable(
   'service_records',
   {
