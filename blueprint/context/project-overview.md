@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 4b3ec6103d65c75bdb426b7cc51d3e238bd54c2d72ed64b2f2e864dae38169ea -->
+<!-- blueprint:source-hash 340d3913ac0597ed0fd12e607024b8b0ef9d5dad9a8e73bfb639e88970a58f91 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -126,8 +126,8 @@ Milestone 3 - Renewals and reminders
 13. **Registration and inspection tracking** - hand-entered Virginia
     expiration dates per vehicle with status, renewal history, and optional cost
     and file; next expiration on home cards.
-14. **Email reminders** - Resend weekly digest, next-morning overdue alert,
-    stale-odometer nudge; covers service items and renewals.
+14. **Email reminders** - Resend weekly digest, next-morning overdue alert;
+    covers service items and renewals.
 
 Milestone 4 - Code health (behavior unchanged; can be pulled forward)
 15. **Architecture review** - whole-codebase review with prioritized findings.
@@ -240,11 +240,11 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `r2Key`, `contentType` (text, nullable) - optional photo or PDF
 - Latest `expiresOn` per vehicle and kind is current; older rows are history.
 
-### reminder_sends
-- `id` (int, pk)
-- `kind` (enum: `digest` | `overdue_alert`)
-- `itemKey` (text, nullable) - identifies the overdue item or renewal for alert dedupe
-- `sentAt` (timestamp)
+### sent_reminders (feature 14)
+- `itemKey` (text, pk) - the vehicle and its service or renewal
+- `status` (enum: `soon` | `overdue`) - what the owner was last told; the row is removed
+  once the item's status changes
+- `sentOn` (date)
 
 > TODO: exact intervals (both vehicles) and Odyssey Minder sub-item meanings come from the
 > owner's manuals and are verified by hand in feature 1.
@@ -308,8 +308,8 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - **URL**: `workers.dev` subdomain behind Cloudflare Access; a `johnlilly.dev`
   subdomain later. Nothing may depend on the hostname.
 - **Bindings**: D1, R2, Cron Trigger.
-- **Secrets**: `ANTHROPIC_API_KEY`, `RESEND_API_KEY`. Sender and recipient
-  addresses as config.
+- **Secrets**: `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, and `REMINDER_TO` (the recipient).
+  The sender is the `REMINDER_FROM` var.
 - **Cron**: triggers run in UTC. Run at both candidate UTC hours and send only when
   it is 8:00 am `America/New_York` (weekly digest on Monday; overdue alert next
   morning).

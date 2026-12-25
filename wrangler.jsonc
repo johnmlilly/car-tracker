@@ -1,10 +1,17 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "car-tracker",
-	"main": "./worker/index.ts",
+	"main": "./worker/main.ts",
 	"compatibility_date": "2026-11-01",
 	"secrets": {
-		"required": ["ANTHROPIC_API_KEY"]
+		"required": ["ANTHROPIC_API_KEY", "RESEND_API_KEY", "REMINDER_TO"]
+	},
+	"vars": {
+		"REMINDER_FROM": "car-tracker <reminders@johnlilly.dev>"
+	},
+	// 8:00 am Eastern is 12:00 UTC in daylight time and 13:00 in standard time.
+	"triggers": {
+		"crons": ["0 12,13 * * *"]
 	},
 	"observability": {
 		"enabled": true
