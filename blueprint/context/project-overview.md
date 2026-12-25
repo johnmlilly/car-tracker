@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 4b3ec6103d65c75bdb426b7cc51d3e238bd54c2d72ed64b2f2e864dae38169ea -->
+<!-- blueprint:source-hash 627755e1775833a8e4871c6174f169e885f395b074179bdc3eb7a82703dd655a -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -126,8 +126,8 @@ Milestone 3 - Renewals and reminders
 13. **Registration and inspection tracking** - hand-entered Virginia
     expiration dates per vehicle with status, renewal history, and optional cost
     and file; next expiration on home cards.
-14. **Email reminders** - Resend weekly digest, next-morning overdue alert,
-    stale-odometer nudge; covers service items and renewals.
+14. **Email reminders** - Resend weekly digest, next-morning overdue alert;
+    covers service items and renewals.
 
 Milestone 4 - Code health (behavior unchanged; can be pulled forward)
 15. **Architecture review** - whole-codebase review with prioritized findings.

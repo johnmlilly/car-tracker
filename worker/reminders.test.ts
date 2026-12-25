@@ -32,14 +32,14 @@ const renewal = (kind: RenewalKind, expiresOn: string, today: string) => ({
   history: [],
 })
 
-function car(over: Partial<VehicleStatus> = {}, readingDate = '2026-12-20'): VehicleStatus {
+function car(over: Partial<VehicleStatus> = {}): VehicleStatus {
   return {
     vehicle: {
       id: 2,
       name: '2019 Toyota Corolla',
       scheduleModel: 'interval',
       attention: null,
-      mileage: { estimate: 80_000, latest: { date: readingDate, odometer: 80_000 }, milesPerDay: null },
+      mileage: { estimate: 80_000, latest: { date: '2026-12-20', odometer: 80_000 }, milesPerDay: null },
       nextDue: null,
       nextExpiration: null,
     },
@@ -93,19 +93,8 @@ Due soon
     expect(email?.subject).toBe('Car maintenance: 1 overdue')
   })
 
-  it('adds a nudge only for a reading over 30 days old', () => {
-    const items = [tires('soon', 80_500)]
-    expect(planReminder([car({ items }, '2026-11-28')], NONE, MONDAY)?.text).not.toContain('odometer')
-    expect(planReminder([car({ items }, '2026-11-27')], NONE, MONDAY)?.text).toBe(`Due soon
-- 2019 Toyota Corolla: Tire rotation, 500 mi left
-
-Log the odometer to keep estimates accurate
-- 2019 Toyota Corolla: last reading 31 days ago (Nov 27, 2026)
-`)
-  })
-
-  it('sends nothing for a stale reading alone', () => {
-    expect(planReminder([car({ items: [tires('ok', 84_000)] }, '2026-01-01')], NONE, MONDAY)).toBeNull()
+  it('sends nothing when nothing needs attention', () => {
+    expect(planReminder([car({ items: [tires('ok', 84_000)] })], NONE, MONDAY)).toBeNull()
   })
 })
 

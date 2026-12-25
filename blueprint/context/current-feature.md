@@ -15,14 +15,13 @@ Email the owner when something needs attention, so nobody has to remember to ope
 - **Monday:** a digest of everything soon or overdue, for service items, registration, and
   inspection. Nothing is sent when nothing is soon or overdue.
 - **Other days:** an alert listing only the items that are newly overdue.
-- **Odometer nudge** inside the digest for a vehicle whose latest reading is over 30 days old.
-  A nudge alone does not send a digest.
 - State that stops an overdue item from being alerted twice.
 
 ## Out of scope
 
 Settings in the app, an unsubscribe link, HTML email, a link to the app (nothing may depend on
-the hostname), push notifications, and retries within the same day.
+the hostname), an odometer reminder (dropped by the owner 2026-12-25), push notifications, and
+retries within the same day.
 
 ## Build loop
 
@@ -33,7 +32,7 @@ The change adds a migration and sends email, so an independent review is require
 
 1. [x] **What to send.** Pure `planReminder` picks the digest, the alert, or nothing, and writes
    the subject and text. *Done when:* unit tests cover Monday and other days, already alerted
-   items, the nudge limit, and 8:00 am in both daylight and standard time.
+   items, and 8:00 am in both daylight and standard time.
 2. [x] **Send and remember.** Add the `overdue_alerts` table, the Resend call, and
    `runReminders`. *Done when:* D1 tests show an item is alerted once, alerted again after it
    was cleared and went overdue again, and tried again the next day after a failed send.

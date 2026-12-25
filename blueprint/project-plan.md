@@ -140,7 +140,6 @@ codes on top of its intervals.
 - **Overdue alert**: when an item newly becomes overdue, one email the next
   morning rather than waiting for Monday.
 - The digest and overdue alert cover service items, registration, and inspection.
-- **Odometer nudge** in the digest when the latest reading is over 30 days old.
 
 ### Explicit non-goals (MVP)
 

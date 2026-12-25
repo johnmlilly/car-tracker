@@ -1,14 +1,13 @@
 import { asc, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import type { DueItemView, RenewalView, ScheduleItemView, Vehicle } from '../shared/api'
-import { formatDate, formatExpiration, RENEWAL_LABELS } from '../shared/format'
+import { formatExpiration, RENEWAL_LABELS } from '../shared/format'
 import { daysBetween, todayInEastern } from '../shared/schedule'
 import { describeCountdown, dueServices, gridEntries } from '../shared/scheduleView'
 import { overdueAlerts, vehicles } from './db/schema'
 import { statusByVehicle, vehicleColumns } from './status'
 
 const SEND_HOUR = 8
-const STALE_READING_DAYS = 30
 const RESEND_URL = 'https://api.resend.com/emails'
 
 export interface VehicleStatus {
@@ -72,14 +71,6 @@ export function attentionItems(status: VehicleStatus, today: string): AttentionI
   return [...services, ...expirations]
 }
 
-function staleReadings(statuses: VehicleStatus[], today: string): string[] {
-  return statuses.flatMap(({ vehicle: { name, mileage } }) => {
-    const days = mileage ? daysBetween(mileage.latest.date, today) : 0
-    if (!mileage || days <= STALE_READING_DAYS) return []
-    return [`${name}: last reading ${days} days ago (${formatDate(mileage.latest.date)})`]
-  })
-}
-
 function section(title: string, lines: string[]): string | null {
   return lines.length ? [title, ...lines.map((line) => `- ${line}`)].join('\n') : null
 }
@@ -103,7 +94,6 @@ export function planReminder(
     const sections = [
       section('Overdue', overdue.map((item) => item.line)),
       section('Due soon', soon.map((item) => item.line)),
-      section('Log the odometer to keep estimates accurate', staleReadings(statuses, today)),
     ]
     return {
       subject: `Car maintenance: ${counts.filter(Boolean).join(', ')}`,
