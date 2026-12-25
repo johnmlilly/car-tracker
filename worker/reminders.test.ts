@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemStatus, RenewalKind, ScheduleItemView } from '../shared/api'
 import { renewalStatus } from '../shared/renewals'
-import { isSendTime, planReminder, type VehicleStatus } from './reminders'
+import { attentionItems, isSendTime, planReminder, type SentStatuses, type VehicleStatus } from './reminders'
 
 const MONDAY = '2026-12-28'
 const TUESDAY = '2026-12-29'
-const NONE = new Set<string>()
 
 function tires(status: ItemStatus, nextDueMiles: number): ScheduleItemView {
   return {
@@ -66,6 +65,10 @@ describe('isSendTime', () => {
   })
 })
 
+const TIRES = '2:service:Tire rotation'
+const plan = (status: VehicleStatus, today: string, sent: SentStatuses = new Map()) =>
+  planReminder(attentionItems(status, today), sent, today)
+
 describe('planReminder on Monday', () => {
   it('lists everything overdue and due soon', () => {
     const status = car({
@@ -75,7 +78,8 @@ describe('planReminder on Monday', () => {
       ],
       renewals: [renewal('registration', '2026-12-19', MONDAY), renewal('inspection', '2026-12-31', MONDAY)],
     })
-    expect(planReminder([status], NONE, MONDAY)).toEqual({
+    const reminder = plan(status, MONDAY)
+    expect(reminder?.email).toEqual({
       subject: 'Car maintenance: 3 overdue, 1 due soon',
       text: `Overdue
 - 2019 Toyota Corolla: Multi-point inspection, Minder B
@@ -86,33 +90,55 @@ Due soon
 - 2019 Toyota Corolla: Inspection, 3 days left (expires Dec 2026)
 `,
     })
+    expect(reminder?.items).toHaveLength(4)
   })
 
-  it('repeats overdue items that were already alerted', () => {
-    const email = planReminder([car({ items: [tires('overdue', 79_000)] })], new Set(['2:service:Tire rotation']), MONDAY)
-    expect(email?.subject).toBe('Car maintenance: 1 overdue')
+  it('stays quiet when everything due soon was already sent', () => {
+    const status = car({ items: [tires('soon', 80_500)] })
+    expect(plan(status, MONDAY)?.email.subject).toBe('Car maintenance: 1 due soon')
+    expect(plan(status, MONDAY, new Map([[TIRES, 'soon']]))).toBeNull()
+  })
+
+  it('lists items already sent when something else is newly due soon', () => {
+    const status = car({
+      items: [tires('soon', 80_500)],
+      renewals: [renewal('inspection', '2026-12-31', MONDAY)],
+    })
+    expect(plan(status, MONDAY, new Map([[TIRES, 'soon']]))?.email.subject).toBe('Car maintenance: 2 due soon')
+  })
+
+  it('repeats overdue items that were already sent', () => {
+    const status = car({ items: [tires('overdue', 79_000)] })
+    expect(plan(status, MONDAY, new Map([[TIRES, 'overdue']]))?.email.subject).toBe('Car maintenance: 1 overdue')
   })
 
   it('sends nothing when nothing needs attention', () => {
-    expect(planReminder([car({ items: [tires('ok', 84_000)] })], NONE, MONDAY)).toBeNull()
+    expect(plan(car({ items: [tires('ok', 84_000)] }), MONDAY)).toBeNull()
   })
 })
 
 describe('planReminder on other days', () => {
-  it('lists only overdue items that have not been alerted', () => {
+  it('lists only newly overdue items', () => {
     const status = car({
       items: [tires('overdue', 79_000)],
       renewals: [renewal('registration', '2026-12-28', TUESDAY), renewal('inspection', '2026-12-31', TUESDAY)],
     })
-    expect(planReminder([status], new Set(['2:service:Tire rotation']), TUESDAY)).toEqual({
+    const reminder = plan(status, TUESDAY, new Map([[TIRES, 'overdue']]))
+    expect(reminder?.email).toEqual({
       subject: 'Car maintenance: 1 newly overdue',
       text: `Newly overdue
 - 2019 Toyota Corolla: Registration, 1 day overdue (expired Dec 28, 2026)
 `,
     })
+    expect(reminder?.items.map((item) => item.key)).toEqual(['2:renewal:registration'])
+  })
+
+  it('counts an item sent as due soon as newly overdue', () => {
+    const status = car({ items: [tires('overdue', 79_000)] })
+    expect(plan(status, TUESDAY, new Map([[TIRES, 'soon']]))).not.toBeNull()
   })
 
   it('sends nothing for items that are only due soon', () => {
-    expect(planReminder([car({ items: [tires('soon', 80_500)] })], NONE, TUESDAY)).toBeNull()
+    expect(plan(car({ items: [tires('soon', 80_500)] }), TUESDAY)).toBeNull()
   })
 })

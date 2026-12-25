@@ -27,7 +27,7 @@ afterEach(async () => {
 
 const expire = (kind: string, date: string) =>
   env.DB.prepare('INSERT INTO renewals (vehicle_id, kind, expires_on) VALUES (2, ?, ?)').bind(kind, date).run()
-const alerts = async () => (await env.DB.prepare('SELECT * FROM overdue_alerts ORDER BY item_key').all()).results
+const sentRows = async () => (await env.DB.prepare('SELECT * FROM sent_reminders ORDER BY item_key').all()).results
 const subjects = () => send.mock.calls.map(([, init]) => JSON.parse(init.body as string).subject)
 
 describe('runReminders', () => {
@@ -51,7 +51,7 @@ describe('runReminders', () => {
       subject: 'Car maintenance: 1 newly overdue',
       text: 'Newly overdue\n- 2019 Toyota Corolla: Registration, 1 day overdue (expired Dec 29, 2026)\n',
     })
-    expect(await alerts()).toEqual([{ item_key: '2:renewal:registration', alerted_on: '2026-12-30' }])
+    expect(await sentRows()).toEqual([{ item_key: '2:renewal:registration', status: 'overdue', sent_on: '2026-12-30' }])
   })
 
   it('does not repeat the digest on Tuesday, and sends it again the next Monday', async () => {
@@ -60,12 +60,28 @@ describe('runReminders', () => {
     expect(subjects()).toEqual(['Car maintenance: 1 overdue', 'Car maintenance: 1 overdue'])
   })
 
+  it('sends due soon once, then an alert when it expires, then every Monday', async () => {
+    await expire('registration', '2027-01-12')
+    const sentOn: string[] = []
+    for (const day of ['2026-12-28', '2026-12-29', '2027-01-04', '2027-01-11', '2027-01-13', '2027-01-14', '2027-01-18']) {
+      const before = send.mock.calls.length
+      await runReminders(env, at(day))
+      if (send.mock.calls.length > before) sentOn.push(day)
+    }
+    expect(sentOn).toEqual(['2026-12-28', '2027-01-13', '2027-01-18'])
+    expect(subjects()).toEqual([
+      'Car maintenance: 1 due soon',
+      'Car maintenance: 1 newly overdue',
+      'Car maintenance: 1 overdue',
+    ])
+  })
+
   it('alerts again when an item was renewed and then expired', async () => {
     await expire('registration', '2026-12-28')
     await runReminders(env, at('2026-12-29'))
     await expire('registration', '2027-12-28')
     await runReminders(env, at('2026-12-30'))
-    expect(await alerts()).toEqual([])
+    expect(await sentRows()).toEqual([])
     await runReminders(env, at('2027-12-29'))
     expect(send).toHaveBeenCalledTimes(2)
   })
@@ -87,11 +103,11 @@ describe('runReminders', () => {
     await expect(runReminders(env, at('2026-12-29'))).rejects.toThrow(
       /^Resend refused the reminder: 403 validation_error$/,
     )
-    expect(await alerts()).toEqual([])
+    expect(await sentRows()).toEqual([])
 
     respond = () => Response.json({ id: 'email-1' })
     await runReminders(env, at('2026-12-30'))
-    expect(await alerts()).toHaveLength(1)
+    expect(await sentRows()).toHaveLength(1)
   })
 
   it('fails without a recipient instead of sending', async () => {

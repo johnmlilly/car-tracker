@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 627755e1775833a8e4871c6174f169e885f395b074179bdc3eb7a82703dd655a -->
+<!-- blueprint:source-hash 340d3913ac0597ed0fd12e607024b8b0ef9d5dad9a8e73bfb639e88970a58f91 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -240,10 +240,11 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `r2Key`, `contentType` (text, nullable) - optional photo or PDF
 - Latest `expiresOn` per vehicle and kind is current; older rows are history.
 
-### overdue_alerts (feature 14)
-- `itemKey` (text, pk) - the vehicle and the overdue service or renewal
-- `alertedOn` (date) - when the owner was emailed; the row is removed once the item is
-  no longer overdue
+### sent_reminders (feature 14)
+- `itemKey` (text, pk) - the vehicle and its service or renewal
+- `status` (enum: `soon` | `overdue`) - what the owner was last told; the row is removed
+  once the item's status changes
+- `sentOn` (date)
 
 > TODO: exact intervals (both vehicles) and Odyssey Minder sub-item meanings come from the
 > owner's manuals and are verified by hand in feature 1.

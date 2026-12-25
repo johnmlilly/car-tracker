@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2a0dfe11-79bc-4fa8-88d6-2b0843a649cb",
+  "id": "39bcfbb8-006c-4b87-a445-13c4c21dc242",
   "prevId": "412e2ab7-545f-4051-8bea-8ec0b9057871",
   "tables": {
     "due_items": {
@@ -309,30 +309,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "overdue_alerts": {
-      "name": "overdue_alerts",
-      "columns": {
-        "item_key": {
-          "name": "item_key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "alerted_on": {
-          "name": "alerted_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "receipts": {
       "name": "receipts",
       "columns": {
@@ -616,6 +592,37 @@
           "value": "\"schedule_items\".\"interval_miles\" IS NOT NULL OR \"schedule_items\".\"interval_months\" IS NOT NULL"
         }
       }
+    },
+    "sent_reminders": {
+      "name": "sent_reminders",
+      "columns": {
+        "item_key": {
+          "name": "item_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent_on": {
+          "name": "sent_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "service_items": {
       "name": "service_items",

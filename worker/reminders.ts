@@ -4,7 +4,7 @@ import type { DueItemView, RenewalView, ScheduleItemView, Vehicle } from '../sha
 import { formatExpiration, RENEWAL_LABELS } from '../shared/format'
 import { daysBetween, todayInEastern } from '../shared/schedule'
 import { describeCountdown, dueServices, gridEntries } from '../shared/scheduleView'
-import { overdueAlerts, vehicles } from './db/schema'
+import { sentReminders, vehicles } from './db/schema'
 import { statusByVehicle, vehicleColumns } from './status'
 
 const SEND_HOUR = 8
@@ -18,7 +18,7 @@ export interface VehicleStatus {
 }
 
 export interface AttentionItem {
-  /** Identifies the item across runs, so an overdue one is alerted once. */
+  /** Identifies the item across runs, so the owner isn't told the same thing twice. */
   key: string
   status: 'soon' | 'overdue'
   /** e.g. "2019 Toyota Corolla: Tire rotation, 340 mi overdue". */
@@ -29,6 +29,15 @@ export interface Email {
   subject: string
   text: string
 }
+
+export interface Reminder {
+  email: Email
+  /** Every item the email mentions. */
+  items: AttentionItem[]
+}
+
+/** The status last emailed for each item key. */
+export type SentStatuses = ReadonlyMap<string, AttentionItem['status']>
 
 /** Whether `now` falls in the 8:00 am hour in America/New_York. */
 export function isSendTime(now: Date): boolean {
@@ -71,41 +80,45 @@ export function attentionItems(status: VehicleStatus, today: string): AttentionI
   return [...services, ...expirations]
 }
 
-function section(title: string, lines: string[]): string | null {
-  return lines.length ? [title, ...lines.map((line) => `- ${line}`)].join('\n') : null
+function section(title: string, items: AttentionItem[]): string | null {
+  return items.length ? [title, ...items.map(({ line }) => `- ${line}`)].join('\n') : null
 }
 
 /**
- * The email for `today`, or null when there is nothing to say. Monday's digest lists
- * everything soon or overdue; other days list only overdue items not in `alerted`.
+ * The reminder for `today`, or null when there is nothing to say. Monday's digest lists
+ * everything soon or overdue, and goes out only when something is overdue or newly soon.
+ * Other days list only what is newly overdue.
  */
 export function planReminder(
-  statuses: VehicleStatus[],
-  alerted: ReadonlySet<string>,
+  attention: AttentionItem[],
+  sent: SentStatuses,
   today: string,
-): Email | null {
-  const attention = statuses.flatMap((status) => attentionItems(status, today))
+): Reminder | null {
+  const isNew = (item: AttentionItem) => sent.get(item.key) !== item.status
   const overdue = attention.filter((item) => item.status === 'overdue')
 
   if (isMonday(today)) {
-    if (attention.length === 0) return null
     const soon = attention.filter((item) => item.status === 'soon')
+    if (overdue.length === 0 && !soon.some(isNew)) return null
     const counts = [overdue.length && `${overdue.length} overdue`, soon.length && `${soon.length} due soon`]
-    const sections = [
-      section('Overdue', overdue.map((item) => item.line)),
-      section('Due soon', soon.map((item) => item.line)),
-    ]
+    const sections = [section('Overdue', overdue), section('Due soon', soon)]
     return {
-      subject: `Car maintenance: ${counts.filter(Boolean).join(', ')}`,
-      text: `${sections.filter(Boolean).join('\n\n')}\n`,
+      email: {
+        subject: `Car maintenance: ${counts.filter(Boolean).join(', ')}`,
+        text: `${sections.filter(Boolean).join('\n\n')}\n`,
+      },
+      items: attention,
     }
   }
 
-  const fresh = overdue.filter((item) => !alerted.has(item.key))
+  const fresh = overdue.filter(isNew)
   if (fresh.length === 0) return null
   return {
-    subject: `Car maintenance: ${fresh.length} newly overdue`,
-    text: `${section('Newly overdue', fresh.map((item) => item.line))}\n`,
+    email: {
+      subject: `Car maintenance: ${fresh.length} newly overdue`,
+      text: `${section('Newly overdue', fresh)}\n`,
+    },
+    items: fresh,
   }
 }
 
@@ -139,26 +152,25 @@ export async function runReminders(env: Env, now: Date): Promise<void> {
   const db = drizzle(env.DB)
   const today = todayInEastern(now)
   const rows = await db.select(vehicleColumns).from(vehicles).orderBy(asc(vehicles.id))
-  const statuses = [...(await statusByVehicle(db, rows, today)).values()]
-  const overdue = statuses
-    .flatMap((status) => attentionItems(status, today))
-    .filter((item) => item.status === 'overdue')
-    .map((item) => item.key)
+  const statuses = await statusByVehicle(db, rows, today)
+  const attention = [...statuses.values()].flatMap((status) => attentionItems(status, today))
 
-  const saved = (await db.select().from(overdueAlerts)).map((row) => row.itemKey)
-  const cleared = saved.filter((key) => !overdue.includes(key))
-  if (cleared.length) await db.delete(overdueAlerts).where(inArray(overdueAlerts.itemKey, cleared))
+  // Forget items whose status changed, so the same status counts as new next time.
+  const current = new Map(attention.map((item) => [item.key, item.status]))
+  const saved = await db.select().from(sentReminders)
+  const changed = saved.filter((row) => current.get(row.itemKey) !== row.status).map((row) => row.itemKey)
+  if (changed.length) await db.delete(sentReminders).where(inArray(sentReminders.itemKey, changed))
 
-  const email = planReminder(statuses, new Set(saved), today)
-  if (!email) return
-  await sendEmail(env, email, today)
+  const sent = new Map(saved.map((row) => [row.itemKey, row.status]))
+  const reminder = planReminder(attention, sent, today)
+  if (!reminder) return
+  await sendEmail(env, reminder.email, today)
 
-  // Either kind of email covers every overdue item that wasn't already saved.
-  const fresh = overdue.filter((key) => !saved.includes(key))
-  if (fresh.length) {
+  const unsaved = reminder.items.filter((item) => sent.get(item.key) !== item.status)
+  if (unsaved.length) {
     await db
-      .insert(overdueAlerts)
-      .values(fresh.map((itemKey) => ({ itemKey, alertedOn: today })))
+      .insert(sentReminders)
+      .values(unsaved.map(({ key, status }) => ({ itemKey: key, status, sentOn: today })))
       .onConflictDoNothing()
   }
 }
