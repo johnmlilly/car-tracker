@@ -67,7 +67,7 @@ export function barFraction(c: Countdown): number {
 }
 
 /** Countdown as a big number and its unit, e.g. { value: '340', unit: 'mi overdue' }. */
-export function describeCountdown(c: Countdown): { value: string; unit: string } {
+export function describeCountdown(c: Pick<Countdown, 'kind' | 'remaining'>): { value: string; unit: string } {
   const overdue = c.remaining < 0
   const amount = Math.abs(c.remaining)
   const tail = overdue ? 'overdue' : 'left'
@@ -112,6 +112,21 @@ export function gridEntries(
     ...dueItems.map((item): GridEntry => ({ kind: 'minder', item })),
     ...items.map((item): GridEntry => ({ kind: 'item', item, countdown: countdown(item, estimate, today) })),
   ].sort(compareUrgency)
+}
+
+/** Overdue and soon entries as text, in the given order, e.g. "340 mi overdue" or "Minder B1". */
+export function dueServices(
+  entries: GridEntry[],
+): { serviceName: string; status: 'soon' | 'overdue'; detail: string }[] {
+  return entries.flatMap((entry) => {
+    const { serviceName, status } = entry.item
+    if (status !== 'soon' && status !== 'overdue') return []
+    const minder = entry.kind === 'minder' ? entry.item.since : entry.item.minderSince
+    if (minder) return [{ serviceName, status, detail: `Minder ${minder.code}` }]
+    if (entry.kind === 'minder' || !entry.countdown) return []
+    const { value, unit } = describeCountdown(entry.countdown)
+    return [{ serviceName, status, detail: `${value} ${unit}` }]
+  })
 }
 
 /** The most urgent entry with a known status, for the home card; null when none. */

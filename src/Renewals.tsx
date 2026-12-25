@@ -1,67 +1,102 @@
 import { ClipboardCheck, IdCard } from 'lucide-react'
 import { useState } from 'react'
-import type { RenewalKind, RenewalView } from '../shared/api'
-import { Button } from '@/components/ui/button'
-import { formatExpiration, RENEWAL_LABELS, statusLabel } from './format'
+import { cn } from '@/lib/utils'
+import type { ItemStatus, RenewalKind, RenewalView } from '../shared/api'
+import { renewalUsed } from '../shared/renewals'
+import { daysBetween } from '../shared/schedule'
+import { describeCountdown } from '../shared/scheduleView'
+import { formatExpiration, RENEWAL_LABELS } from './format'
 import { RenewalForm } from './RenewalForm'
 import { ResponsiveDrawer } from './ResponsiveDrawer'
-import { StatusChip } from './StatusChip'
+import { DUE_TEXT } from './statusText'
 import { useDrawer } from './useDrawer'
 
 const ICONS = { registration: IdCard, inspection: ClipboardCheck }
 
+const RING_TINT: Record<ItemStatus, string> = {
+  overdue: 'text-overdue',
+  soon: 'text-soon-bar',
+  ok: 'text-ok',
+  unknown: 'text-transparent',
+}
+
+function timeLeft(expiresOn: string, today: string): string {
+  const { value, unit } = describeCountdown({ kind: 'days', remaining: daysBetween(today, expiresOn) })
+  return `${value} ${unit}`
+}
+
+/** The renewal's icon in a ring that fills as its expiration nears. Decorative: the text says the same. */
+function Ring({ renewal, today }: { renewal: RenewalView; today: string }) {
+  const { kind, status, current } = renewal
+  const Icon = ICONS[kind]
+  const used = current ? renewalUsed(current.expiresOn, today) : 0
+  return (
+    <span className="relative grid size-10 shrink-0 place-items-center text-ink-2 max-[359px]:size-8" aria-hidden>
+      <svg viewBox="0 0 40 40" fill="none" strokeWidth={3} className="absolute inset-0 size-full -rotate-90">
+        <circle cx={20} cy={20} r={18} className="stroke-line-strong" />
+        {used > 0 && (
+          <circle
+            cx={20}
+            cy={20}
+            r={18}
+            pathLength={100}
+            strokeDasharray={`${used * 100} 100`}
+            stroke="currentColor"
+            className={RING_TINT[status]}
+          />
+        )}
+      </svg>
+      <Icon className="size-[17px]" />
+    </span>
+  )
+}
+
 interface RenewalsProps {
   renewals: RenewalView[]
   vehicle: { id: number; name: string }
+  today: string
   onChanged: () => void
 }
 
-/** Registration and inspection expirations, each with its status and a drawer to renew it. */
-export function Renewals({ renewals, vehicle, onChanged }: RenewalsProps) {
+/** Registration and inspection side by side; each opens a drawer to set or renew its date. */
+export function Renewals({ renewals, vehicle, today, onChanged }: RenewalsProps) {
   const drawer = useDrawer<{ kind: RenewalKind; opener: HTMLElement }>()
   const [saving, setSaving] = useState(false)
   // Looked up on each render so the drawer's list follows a delete.
   const shown = renewals.find((r) => r.kind === drawer.value?.kind)
 
   return (
-    <section className="mt-8" aria-labelledby="renewals">
-      <h2 id="renewals" className="mb-3 text-lg font-bold">
-        Renewals
-      </h2>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-card shadow-card">
-        {renewals.map(({ kind, status, current }) => {
-          const Icon = ICONS[kind]
+    <section aria-label="Renewals">
+      <div className="grid grid-cols-2 divide-x divide-line-strong max-[359px]:grid-cols-[max-content_1fr]">
+        {renewals.map((renewal) => {
+          const { kind, status, current } = renewal
+          const date = current && formatExpiration(kind, current.expiresOn)
+          const left = current && timeLeft(current.expiresOn, today)
           return (
-            <li key={kind} className="flex items-center gap-3 px-4 py-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2 text-ink-2">
-                <Icon className="size-[18px]" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <h3 className="font-bold">{RENEWAL_LABELS[kind]}</h3>
-                  <StatusChip status={status} className="px-2 py-1 text-[10px]">
-                    {statusLabel(status, false)}
-                  </StatusChip>
-                </div>
-                {current && (
-                  <p className="text-[13px] text-ink-3">
-                    {status === 'overdue' ? 'Expired' : 'Expires'} {formatExpiration(kind, current.expiresOn)}
-                  </p>
-                )}
-              </div>
-              <Button
+            <div key={kind} className="first:pr-2 not-first:pl-3">
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={(event) => drawer.show({ kind, opener: event.currentTarget })}
-                aria-label={current ? `Renew ${kind}` : `Set date for ${kind}`}
+                aria-label={current ? `Renew ${kind}, ${date}, ${left}` : `Set date for ${kind}`}
+                className="flex w-full items-center gap-2.5 rounded-md py-0.5 max-[359px]:gap-2 text-left hover:bg-surface-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                {current ? 'Renew' : 'Set date'}
-              </Button>
-            </li>
+                <Ring renewal={renewal} today={today} />
+                <span className="min-w-0">
+                  <span className="block text-xs text-ink-3">{RENEWAL_LABELS[kind]}</span>
+                  {current ? (
+                    <>
+                      <span className="block font-semibold">{date}</span>
+                      <span className={cn('block text-[13px]', DUE_TEXT[status])}>{left}</span>
+                    </>
+                  ) : (
+                    <span className="block font-semibold text-brand-text">Set date</span>
+                  )}
+                </span>
+              </button>
+            </div>
           )
         })}
-      </ul>
+      </div>
 
       {shown && (
         <ResponsiveDrawer

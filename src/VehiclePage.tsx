@@ -1,6 +1,7 @@
 import type { VehicleDetailResponse } from '../shared/api'
 import { gridEntries } from '../shared/scheduleView'
 import type { AddMenuProps } from './AddMenu'
+import { DueServices } from './DueServices'
 import { OtherMaintenance } from './OtherMaintenance'
 import { PageShell } from './PageShell'
 import { Renewals } from './Renewals'
@@ -22,10 +23,15 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
 
   return (
     <>
-      <VehicleHero vehicle={vehicle} onChoose={openDrawer} />
+      <VehicleHero vehicle={vehicle} onChoose={openDrawer}>
+        <Renewals renewals={data.renewals} vehicle={vehicle} today={data.today} onChanged={onChanged} />
+        <DueServices entries={entries} scheduleId="schedule" />
+      </VehicleHero>
 
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Schedule</h2>
+        <h2 id="schedule" className="scroll-mt-4 text-lg font-bold">
+          Schedule
+        </h2>
         {entries.length > 1 && <span className="text-[13px] text-ink-3">Most urgent first</span>}
       </div>
       {entries.length === 0 ? (
@@ -49,8 +55,6 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
           ))}
         </ul>
       )}
-
-      <Renewals renewals={data.renewals} vehicle={vehicle} onChanged={onChanged} />
 
       <OtherMaintenance
         items={data.otherMaintenance}

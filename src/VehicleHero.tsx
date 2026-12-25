@@ -1,9 +1,9 @@
 import { ChevronRight, Pencil } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Vehicle } from '../shared/api'
 import { AddDropdown, type AddMenuProps } from './AddMenu'
 import { describeMileage } from './format'
 import { Link } from './Link'
-import { StatusChip } from './StatusChip'
 import { VehiclePhoto } from './VehiclePhoto'
 
 function Mileage({ mileage, onLog }: { mileage: Vehicle['mileage']; onLog: (opener: HTMLElement) => void }) {
@@ -30,21 +30,21 @@ function Mileage({ mileage, onLog }: { mileage: Vehicle['mileage']; onLog: (open
   )
 }
 
-/** Vehicle page header: photo, name, mileage, what's due, and wide-screen actions. */
-export function VehicleHero({ vehicle, onChoose }: { vehicle: Vehicle; onChoose: AddMenuProps['onChoose'] }) {
-  const { attention } = vehicle
+interface VehicleHeroProps {
+  vehicle: Vehicle
+  onChoose: AddMenuProps['onChoose']
+  /** What's due: below the photo and name, or beside them on wide screens. */
+  children: ReactNode
+}
+
+/** Vehicle page header: photo, name, mileage, wide-screen actions, and what's due. */
+export function VehicleHero({ vehicle, onChoose, children }: VehicleHeroProps) {
   return (
-    <section className="mb-6 grid grid-cols-[104px_minmax(0,1fr)] items-center gap-3.5 sm:mb-8 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6">
+    <section className="mb-6 grid grid-cols-[104px_minmax(0,1fr)] items-center gap-3.5 sm:mb-8 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[220px_minmax(0,1fr)_340px] lg:items-start">
       <VehiclePhoto name={vehicle.name} className="aspect-[4/3] rounded-md border border-line sm:rounded-lg" />
       <div>
         <h1 className="text-xl leading-tight font-bold sm:text-[32px]">{vehicle.name}</h1>
         <Mileage mileage={vehicle.mileage} onLog={(opener) => onChoose('odometer', opener)} />
-        {attention && (attention.overdue > 0 || attention.soon > 0) && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {attention.overdue > 0 && <StatusChip status="overdue">{`${attention.overdue} overdue`}</StatusChip>}
-            {attention.soon > 0 && <StatusChip status="soon">{`${attention.soon} soon`}</StatusChip>}
-          </div>
-        )}
         <div className="mt-3.5 hidden items-center gap-4 sm:flex">
           <AddDropdown vehicle={vehicle} onChoose={onChoose} />
           <Link
@@ -56,6 +56,7 @@ export function VehicleHero({ vehicle, onChoose }: { vehicle: Vehicle; onChoose:
           </Link>
         </div>
       </div>
+      <div className="col-span-full text-sm lg:col-span-1">{children}</div>
     </section>
   )
 }

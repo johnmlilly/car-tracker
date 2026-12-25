@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RenewalKind } from './api'
-import { buildRenewalViews, monthEnd, nextExpiration, renewalStatus } from './renewals'
+import { buildRenewalViews, monthEnd, nextExpiration, renewalStatus, renewalUsed } from './renewals'
 import { countAttention } from './schedule'
 
 const TODAY = '2026-12-01'
@@ -65,6 +65,21 @@ describe('buildRenewalViews', () => {
     expect(registration.status).toBe('ok')
     expect(registration.history.map((e) => e.id)).toEqual([2, 1])
     expect(inspection.status).toBe('overdue')
+  })
+})
+
+describe('renewalUsed', () => {
+  it.each([
+    ['2028-01-31', 0],
+    ['2027-12-25', 0],
+    ['2026-12-25', 1],
+    ['2026-10-31', 1],
+  ])('fills over the year before %s', (expiresOn, used) => {
+    expect(renewalUsed(expiresOn, '2026-12-25')).toBe(used)
+  })
+
+  it('is mostly full with a month left', () => {
+    expect(renewalUsed('2027-01-31', '2026-12-25')).toBeCloseTo(0.9, 2)
   })
 })
 
