@@ -13,6 +13,11 @@ export function renewalStatus(kind: RenewalKind, expiresOn: string, today: strin
   return daysLeft <= SOON_DAYS[kind] ? 'soon' : 'ok'
 }
 
+/** How much of the year before an expiration has passed, 0 to 1; 1 once it's past. */
+export function renewalUsed(expiresOn: string, today: string): number {
+  return Math.min(1, Math.max(0, 1 - daysBetween(today, expiresOn) / 365))
+}
+
 /** Last day of a YYYY-MM month, or null when it isn't a real month. */
 export function monthEnd(month: string): string | null {
   if (!isIsoDate(`${month}-01`)) return null

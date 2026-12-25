@@ -285,12 +285,13 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - **Home** (`/`) - two vehicle cards: bundled photo, estimated mileage, overdue/soon
   chips, next due item, next expiration (feature 13). Prominent **Add receipt** action in thumb reach.
 - **Vehicle detail** (`/vehicles/:id`) - header with photo, ODO, and actions
-  (redesigned in feature 10); service cards in a 2-column grid (1 on phone), most
+  (redesigned in feature 10), plus registration and inspection dates with time left,
+  each opening its Renew drawer (feature 13), and up to three services that are due
+  soon or overdue; service cards in a 2-column grid (1 on phone), most
   urgent first, each with countdown, interval progress bar, and last done / next
   due, where last done links to its record (feature 9). Minder due items sit in the
   same grid with a code chip. An Other maintenance section lists no-interval
-  services with last done and time/miles since (feature 11). A section shows
-  registration and inspection with status and Renew (feature 13).
+  services with last done and time/miles since (feature 11).
 - **Service history** (`/vehicles/:id/services`) - full list newest first, grouped
   by year with count and total; summary stats; search, service-group filters, and a
   "has receipt" toggle. A row expands to its line items with amounts,
