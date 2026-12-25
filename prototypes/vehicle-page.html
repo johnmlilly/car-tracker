@@ -19,6 +19,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--bg-2); border-bottom: 1px dashed var(--line-strong); font-size: 13px; }
 .controls button { border: 1px solid var(--line-strong); border-radius: 99px; background: var(--surface); padding: 6px 12px; }
 .controls [aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.controls .gap { width: 12px; }
 .controls #theme { margin-left: auto; }
 
 main { max-width: 1024px; margin: 0 auto; padding: 18px 16px 110px; }
@@ -34,37 +35,42 @@ h1 { font-size: 20px; line-height: 1.25; }
 .source { font-size: 12px; color: var(--ink-3); }
 .actions { display: none; }
 
-.glance { grid-column: 1 / -1; display: grid; gap: 10px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tile { display: grid; align-content: start; gap: 3px; padding: 12px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); }
-.tile:hover { border-color: var(--line-strong); }
-.tile-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
-.tile-date { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.tile-left { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
-.ok .tile-left { color: var(--ok); }
-.soon .tile-left { color: var(--soon); }
-.overdue .tile-left { color: var(--overdue); }
-.tile.soon { background: linear-gradient(var(--soon-soft), var(--soon-soft)), var(--surface); }
-.tile.overdue { background: linear-gradient(var(--overdue-soft), var(--overdue-soft)), var(--surface); }
-.unset .tile-date { color: var(--ink-3); }
-.unset .tile-left { color: var(--brand-text); }
+.glance { grid-column: 1 / -1; font-size: 14px; }
+.glance button, .lines button { background: none; border: 0; padding: 0; text-align: left; }
+.glance button:hover .v, .lines button:hover .v { text-decoration: underline; text-underline-offset: 3px; }
+.when { color: var(--ink-3); }
+.when.soon { color: var(--soon); font-weight: 600; }
+.when.overdue { color: var(--overdue); font-weight: 600; }
+.set, .more { color: var(--brand-text); font-weight: 600; text-decoration: none; }
+.quiet { color: var(--ink-3); }
+.rows li, .rows button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
+.rows .when, .rows .v { text-align: right; }
 
-.attention { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 12px 14px 6px; }
-.attention h2 { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); margin-bottom: 2px; }
-.attention li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.attention li + li { border-top: 1px solid var(--line); }
-.tint { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; font-size: 17px; }
-.soon .tint { background: var(--soon-soft); color: var(--soon); }
-.overdue .tint { background: var(--overdue-soft); color: var(--overdue); }
-.ok .tint { background: var(--ok-soft); color: var(--ok); }
-.unknown .tint { background: var(--surface-2); color: var(--ink-2); }
-.name { flex: 1; min-width: 0; font-weight: 600; }
-.left { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-li.soon .left { color: var(--soon); }
-li.overdue .left { color: var(--overdue); }
-.more { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--brand-text); text-decoration: none; }
-.quiet { display: flex; align-items: center; gap: 8px; padding: 2px 14px; font-size: 14px; color: var(--ink-2); }
-.quiet.good .i { color: var(--ok); }
+/* A. Two columns split by a hairline; services as plain rows below */
+.strip .pair { display: grid; grid-template-columns: 1fr 1fr; padding: 2px 0; }
+.strip .pair button { display: grid; align-content: start; min-height: 44px; }
+.strip .pair button + button { padding-left: 16px; border-left: 1px solid var(--line-strong); }
+.strip .k { font-size: 12px; color: var(--ink-3); }
+.strip .v { font-weight: 600; }
+.strip .pair .when { font-size: 13px; }
+.strip .rows, .strip .quiet { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.strip .rows li { min-height: 32px; }
+
+/* B. Renewals as text under the mileage; services as sentences */
+.beside-hero { align-items: start; }
+.lines { margin-top: 6px; font-size: 13px; }
+.lines button { display: block; min-height: 28px; }
+.lines .k { color: var(--ink-3); }
+.beside h2 { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+.beside li { padding: 2px 0; }
+
+/* C. Everything in one borderless list */
+.list .rows li { min-height: 36px; }
+.list .rows button { min-height: 36px; }
+.list .rows li + li { border-top: 1px solid var(--line); }
+.list .rows span:first-child { color: var(--ink-2); }
+.list .rows .v .when { color: var(--soon); }
+.list .rows .v .when.overdue { color: var(--overdue); }
 
 .schedule-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; scroll-margin-top: 16px; }
 .schedule-head h2 { font-size: 18px; }
@@ -72,8 +78,12 @@ li.overdue .left { color: var(--overdue); }
 .cards { display: grid; gap: 16px; }
 .card { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); }
 .card-top { display: flex; gap: 12px; align-items: flex-start; }
-.card-top .tint { width: 42px; height: 42px; border-radius: 10px; font-size: 22px; }
+.card-top .tint { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 10px; font-size: 22px; }
 .card-top > div { flex: 1; min-width: 0; }
+.soon .tint { background: var(--soon-soft); color: var(--soon); }
+.overdue .tint { background: var(--overdue-soft); color: var(--overdue); }
+.ok .tint { background: var(--ok-soft); color: var(--ok); }
+.unknown .tint { background: var(--surface-2); color: var(--ink-2); }
 .card h3 { font-size: 15px; }
 .card-top p { font-size: 12px; color: var(--ink-3); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; background: var(--surface-2); color: var(--ink-3); }
@@ -103,7 +113,7 @@ li.overdue .left { color: var(--overdue); }
   .cards { grid-template-columns: 1fr 1fr; }
 }
 @media (width >= 60rem) {
-  .hero { grid-template-columns: 220px minmax(0, 1fr) 380px; align-items: start; }
+  .hero { grid-template-columns: 220px minmax(0, 1fr) 340px; align-items: start; }
   h1 { font-size: 28px; }
   .glance { grid-column: auto; }
 }
@@ -111,40 +121,34 @@ li.overdue .left { color: var(--overdue); }
 </head>
 <body>
   <div class="controls" role="group" aria-label="Mockup controls">
-    <button type="button" data-view="good" aria-pressed="true">All good</button>
-    <button type="button" data-view="coming" aria-pressed="false">Coming up</button>
+    <button type="button" data-option="strip" aria-pressed="true">A. Strip</button>
+    <button type="button" data-option="beside" aria-pressed="false">B. Beside the photo</button>
+    <button type="button" data-option="list" aria-pressed="false">C. One quiet list</button>
+    <span class="gap"></span>
+    <button type="button" data-view="good" aria-pressed="false">All good</button>
+    <button type="button" data-view="coming" aria-pressed="true">Coming up</button>
     <button type="button" data-view="busy" aria-pressed="false">Busy</button>
     <button type="button" data-view="new" aria-pressed="false">New car</button>
     <button type="button" id="theme">Light / dark</button>
   </div>
   <main>
     <span class="back"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Garage</span>
-    <section class="view" id="good">
-      <div class="hero">
+    <section class="view" id="strip-good" hidden>
+      <div class="hero strip-hero">
         <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
         <div class="info">
           <h1>2024 Honda Odyssey</h1>
           <p class="miles">~57,310 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
           <p class="source">Estimated from Dec 12, 2026</p>
+          
           <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
         </div>
-        <div class="glance">
-          <div class="tiles">
-          <button class="tile ok" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M13 19a4 4 0 00-8 0"></path><path d="M16 10h2"></path><path d="M16 14h2"></path><circle cx="9" cy="12" r="3"></circle><rect x="2" y="5" width="20" height="14" rx="2"></rect></svg>Registration</span>
-            <span class="tile-date">Dec 31, 2027</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>12 months left</span>
-          </button>
-          <button class="tile ok" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Inspection</span>
-            <span class="tile-date">Jan 2027</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>37 days left</span>
-          </button>
-          </div>
-          <p class="quiet good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>No services due soon</p>
+        <div class="glance strip">
+          <div class="pair"><button type="button"><span class="k">Registration</span><span class="v">Dec 31, 2027</span><span class="when ok">12 months left</span></button><button type="button"><span class="k">Inspection</span><span class="v">Jan 2027</span><span class="when ok">37 days left</span></button></div>
+          <p class="quiet">No services due soon</p>
         </div>
       </div>
-      <div class="schedule-head" id="schedule-good"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <div class="schedule-head" id="schedule-strip-good"><h2>Schedule</h2><span>Most urgent first</span></div>
       <ul class="cards">
         <li class="card ok">
           <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
@@ -159,37 +163,22 @@ li.overdue .left { color: var(--overdue); }
       </ul>
     </section>
 
-    <section class="view" id="coming" hidden>
-      <div class="hero">
+    <section class="view" id="strip-coming">
+      <div class="hero strip-hero">
         <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
         <div class="info">
           <h1>2024 Honda Odyssey</h1>
           <p class="miles">~58,920 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
           <p class="source">Estimated from Jan 3, 2027</p>
+          
           <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
         </div>
-        <div class="glance">
-          <div class="tiles">
-          <button class="tile ok" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M13 19a4 4 0 00-8 0"></path><path d="M16 10h2"></path><path d="M16 14h2"></path><circle cx="9" cy="12" r="3"></circle><rect x="2" y="5" width="20" height="14" rx="2"></rect></svg>Registration</span>
-            <span class="tile-date">Dec 31, 2027</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>11 months left</span>
-          </button>
-          <button class="tile soon" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Inspection</span>
-            <span class="tile-date">Jan 2027</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>21 days left</span>
-          </button>
-          </div>
-          <div class="attention">
-          <h2>Needs attention</h2>
-          <ul>
-            <li class="soon"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><span class="name">Tire rotation</span><span class="left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>640 mi left</span></li>
-          </ul>
-        </div>
+        <div class="glance strip">
+          <div class="pair"><button type="button"><span class="k">Registration</span><span class="v">Dec 31, 2027</span><span class="when ok">11 months left</span></button><button type="button"><span class="k">Inspection</span><span class="v">Jan 2027</span><span class="when soon">21 days left</span></button></div>
+          <ul class="rows" aria-label="Needs attention"><li><span>Tire rotation</span><span class="when soon">640 mi left</span></li></ul>
         </div>
       </div>
-      <div class="schedule-head" id="schedule-coming"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <div class="schedule-head" id="schedule-strip-coming"><h2>Schedule</h2><span>Most urgent first</span></div>
       <ul class="cards">
         <li class="card soon">
           <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Due soon</span></div>
@@ -204,40 +193,22 @@ li.overdue .left { color: var(--overdue); }
       </ul>
     </section>
 
-    <section class="view" id="busy" hidden>
-      <div class="hero">
+    <section class="view" id="strip-busy" hidden>
+      <div class="hero strip-hero">
         <div class="photo"><img src="../src/assets/vehicles/2019-toyota-corolla.jpg" alt=""></div>
         <div class="info">
           <h1>2019 Toyota Corolla</h1>
           <p class="miles">~97,240 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
           <p class="source">Estimated from Oct 28, 2027</p>
+          
           <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
         </div>
-        <div class="glance">
-          <div class="tiles">
-          <button class="tile overdue" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M13 19a4 4 0 00-8 0"></path><path d="M16 10h2"></path><path d="M16 14h2"></path><circle cx="9" cy="12" r="3"></circle><rect x="2" y="5" width="20" height="14" rx="2"></rect></svg>Registration</span>
-            <span class="tile-date">Oct 31, 2027</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>9 days over</span>
-          </button>
-          <button class="tile ok" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Inspection</span>
-            <span class="tile-date">Oct 2028</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>11 months left</span>
-          </button>
-          </div>
-          <div class="attention">
-          <h2>Needs attention</h2>
-          <ul>
-            <li class="overdue"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><span class="name">Oil and filter change</span><span class="left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>689 mi over</span></li>
-            <li class="overdue"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><span class="name">Tire rotation</span><span class="left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>12 days over</span></li>
-            <li class="soon"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"></path><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"></path><path d="M9.8 4.4A2 2 0 1 1 11 8H2"></path></svg></span><span class="name">Cabin air filter</span><span class="left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>410 mi left</span></li>
-          </ul>
-          <a class="more" href="#schedule-busy">+2 more<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></a>
-        </div>
+        <div class="glance strip">
+          <div class="pair"><button type="button"><span class="k">Registration</span><span class="v">Oct 31, 2027</span><span class="when overdue">9 days over</span></button><button type="button"><span class="k">Inspection</span><span class="v">Oct 2028</span><span class="when ok">11 months left</span></button></div>
+          <ul class="rows" aria-label="Needs attention"><li><span>Oil and filter change</span><span class="when overdue">689 mi over</span></li><li><span>Tire rotation</span><span class="when overdue">12 days over</span></li><li><span>Cabin air filter</span><span class="when soon">410 mi left</span></li><li><a class="more" href="#schedule-strip-busy">+2 more</a></li></ul>
         </div>
       </div>
-      <div class="schedule-head" id="schedule-busy"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <div class="schedule-head" id="schedule-strip-busy"><h2>Schedule</h2><span>Most urgent first</span></div>
       <ul class="cards">
         <li class="card overdue">
           <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Overdue</span></div>
@@ -252,32 +223,252 @@ li.overdue .left { color: var(--overdue); }
       </ul>
     </section>
 
-    <section class="view" id="new" hidden>
-      <div class="hero">
+    <section class="view" id="strip-new" hidden>
+      <div class="hero strip-hero">
         <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
         <div class="info">
           <h1>2024 Honda Odyssey</h1>
           <p class="miles">12 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
           <p class="source">Logged today</p>
+          
           <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
         </div>
-        <div class="glance">
-          <div class="tiles">
-          <button class="tile unset" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M13 19a4 4 0 00-8 0"></path><path d="M16 10h2"></path><path d="M16 14h2"></path><circle cx="9" cy="12" r="3"></circle><rect x="2" y="5" width="20" height="14" rx="2"></rect></svg>Registration</span>
-            <span class="tile-date">Not set</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Set date</span>
-          </button>
-          <button class="tile unset" type="button">
-            <span class="tile-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Inspection</span>
-            <span class="tile-date">Not set</span>
-            <span class="tile-left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Set date</span>
-          </button>
-          </div>
-          <p class="quiet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path></svg>Set last done dates in the schedule to see what's due.</p>
+        <div class="glance strip">
+          <div class="pair"><button type="button"><span class="k">Registration</span><span class="v"><span class="set">Set date</span></span></button><button type="button"><span class="k">Inspection</span><span class="v"><span class="set">Set date</span></span></button></div>
+          <p class="quiet">Set last done dates below to see what's due</p>
         </div>
       </div>
-      <div class="schedule-head" id="schedule-new"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <div class="schedule-head" id="schedule-strip-new"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card unknown">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip">Not set</span></div>
+          <p class="big">Not set <span></span></p>
+          <div class="bar"><span style="width:0%"></span></div>
+        </li>
+        <li class="card unknown">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip">Not set</span></div>
+          <p class="big">Not set <span></span></p>
+          <div class="bar"><span style="width:0%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="beside-good" hidden>
+      <div class="hero beside-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">~57,310 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Dec 12, 2026</p>
+          <div class="lines"><button type="button"><span class="k">Registration</span> <span class="v">Dec 31, 2027</span></button><button type="button"><span class="k">Inspection</span> <span class="v">Jan 2027</span></button></div>
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance beside"><p class="quiet">No services due soon</p>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-beside-good"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">2,086 <span>mi left</span></p>
+          <div class="bar"><span style="width:58%"></span></div>
+        </li>
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">7,086 <span>mi left</span></p>
+          <div class="bar"><span style="width:29%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="beside-coming" hidden>
+      <div class="hero beside-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">~58,920 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Jan 3, 2027</p>
+          <div class="lines"><button type="button"><span class="k">Registration</span> <span class="v">Dec 31, 2027</span></button><button type="button"><span class="k">Inspection</span> <span class="v">Jan 2027, <span class="when soon">21 days left</span></span></button></div>
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance beside">
+          <h2>Needs attention</h2><ul><li>Tire rotation, <span class="when soon">640 mi left</span></li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-beside-coming"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card soon">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Due soon</span></div>
+          <p class="big">640 <span>mi left</span></p>
+          <div class="bar"><span style="width:87%"></span></div>
+        </li>
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">5,476 <span>mi left</span></p>
+          <div class="bar"><span style="width:45%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="beside-busy" hidden>
+      <div class="hero beside-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2019-toyota-corolla.jpg" alt=""></div>
+        <div class="info">
+          <h1>2019 Toyota Corolla</h1>
+          <p class="miles">~97,240 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Oct 28, 2027</p>
+          <div class="lines"><button type="button"><span class="k">Registration</span> <span class="v">Oct 31, 2027, <span class="when overdue">9 days over</span></span></button><button type="button"><span class="k">Inspection</span> <span class="v">Oct 2028</span></button></div>
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance beside">
+          <h2>Needs attention</h2><ul><li>Oil and filter change, <span class="when overdue">689 mi over</span></li><li>Tire rotation, <span class="when overdue">12 days over</span></li><li>Cabin air filter, <span class="when soon">410 mi left</span></li><li><a class="more" href="#schedule-beside-busy">+2 more</a></li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-beside-busy"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card overdue">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Overdue</span></div>
+          <p class="big">689 <span>mi over</span></p>
+          <div class="bar"><span style="width:100%"></span></div>
+        </li>
+        <li class="card overdue">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Overdue</span></div>
+          <p class="big">12 <span>days over</span></p>
+          <div class="bar"><span style="width:100%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="beside-new" hidden>
+      <div class="hero beside-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">12 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Logged today</p>
+          <div class="lines"><button type="button"><span class="k">Registration</span> <span class="v"><span class="set">Set date</span></span></button><button type="button"><span class="k">Inspection</span> <span class="v"><span class="set">Set date</span></span></button></div>
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance beside"><p class="quiet">Set last done dates below to see what's due</p>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-beside-new"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card unknown">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip">Not set</span></div>
+          <p class="big">Not set <span></span></p>
+          <div class="bar"><span style="width:0%"></span></div>
+        </li>
+        <li class="card unknown">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip">Not set</span></div>
+          <p class="big">Not set <span></span></p>
+          <div class="bar"><span style="width:0%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="list-good" hidden>
+      <div class="hero list-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">~57,310 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Dec 12, 2026</p>
+          
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance list">
+          <ul class="rows"><li><button type="button"><span>Registration</span><span class="v">Dec 31, 2027</span></button></li><li><button type="button"><span>Inspection</span><span class="v">Jan 2027</span></button></li><li class="quiet">No services due soon</li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-list-good"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">2,086 <span>mi left</span></p>
+          <div class="bar"><span style="width:58%"></span></div>
+        </li>
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">7,086 <span>mi left</span></p>
+          <div class="bar"><span style="width:29%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="list-coming" hidden>
+      <div class="hero list-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">~58,920 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Jan 3, 2027</p>
+          
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance list">
+          <ul class="rows"><li><button type="button"><span>Registration</span><span class="v">Dec 31, 2027</span></button></li><li><button type="button"><span>Inspection</span><span class="v">Jan 2027, <span class="when soon">21 days left</span></span></button></li><li><span>Tire rotation</span><span class="when soon">640 mi left</span></li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-list-coming"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card soon">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Due soon</span></div>
+          <p class="big">640 <span>mi left</span></p>
+          <div class="bar"><span style="width:87%"></span></div>
+        </li>
+        <li class="card ok">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>OK</span></div>
+          <p class="big">5,476 <span>mi left</span></p>
+          <div class="bar"><span style="width:45%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="list-busy" hidden>
+      <div class="hero list-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2019-toyota-corolla.jpg" alt=""></div>
+        <div class="info">
+          <h1>2019 Toyota Corolla</h1>
+          <p class="miles">~97,240 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Estimated from Oct 28, 2027</p>
+          
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance list">
+          <ul class="rows"><li><button type="button"><span>Registration</span><span class="v">Oct 31, 2027, <span class="when overdue">9 days over</span></span></button></li><li><button type="button"><span>Inspection</span><span class="v">Oct 2028</span></button></li><li><span>Oil and filter change</span><span class="when overdue">689 mi over</span></li><li><span>Tire rotation</span><span class="when overdue">12 days over</span></li><li><span>Cabin air filter</span><span class="when soon">410 mi left</span></li><li><a class="more" href="#schedule-list-busy">+2 more</a></li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-list-busy"><h2>Schedule</h2><span>Most urgent first</span></div>
+      <ul class="cards">
+        <li class="card overdue">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path></svg></span><div><h3>Oil and filter change</h3><p>Every 10,000 mi or 12 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Overdue</span></div>
+          <p class="big">689 <span>mi over</span></p>
+          <div class="bar"><span style="width:100%"></span></div>
+        </li>
+        <li class="card overdue">
+          <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Overdue</span></div>
+          <p class="big">12 <span>days over</span></p>
+          <div class="bar"><span style="width:100%"></span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="view" id="list-new" hidden>
+      <div class="hero list-hero">
+        <div class="photo"><img src="../src/assets/vehicles/2024-honda-odyssey.jpg" alt=""></div>
+        <div class="info">
+          <h1>2024 Honda Odyssey</h1>
+          <p class="miles">12 <span>mi</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></p>
+          <p class="source">Logged today</p>
+          
+          <div class="actions"><span class="add"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="link">Service history<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+        </div>
+        <div class="glance list">
+          <ul class="rows"><li><button type="button"><span>Registration</span><span class="v"><span class="set">Set date</span></span></button></li><li><button type="button"><span>Inspection</span><span class="v"><span class="set">Set date</span></span></button></li><li class="quiet">Set last done dates below to see what's due</li></ul>
+        </div>
+      </div>
+      <div class="schedule-head" id="schedule-list-new"><h2>Schedule</h2><span>Most urgent first</span></div>
       <ul class="cards">
         <li class="card unknown">
           <div class="card-top"><span class="tint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="i " aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="12" r="10"></circle></svg></span><div><h3>Tire rotation</h3><p>Every 5,000 mi or 6 months</p></div><span class="chip">Not set</span></div>
@@ -293,12 +484,15 @@ li.overdue .left { color: var(--overdue); }
     </section>
   </main>
   <script>
-    const buttons = document.querySelectorAll('[data-view]')
-    const show = (id) => {
-      for (const view of document.querySelectorAll('.view')) view.hidden = view.id !== id
-      for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.view === id)
+    const pick = { option: 'strip', view: 'coming' }
+    for (const button of document.querySelectorAll('[data-option], [data-view]')) {
+      button.onclick = () => {
+        const kind = button.dataset.option ? 'option' : 'view'
+        pick[kind] = button.dataset[kind]
+        for (const b of document.querySelectorAll('[data-' + kind + ']')) b.setAttribute('aria-pressed', b === button)
+        for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== pick.option + '-' + pick.view
+      }
     }
-    for (const button of buttons) button.onclick = () => show(button.dataset.view)
     document.getElementById('theme').onclick = () => {
       const root = document.documentElement
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
