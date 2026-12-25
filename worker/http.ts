@@ -20,3 +20,11 @@ export async function findVehicle(db: Db, id: number) {
     .where(eq(vehicles.id, id))
   return row
 }
+
+/** True when `err`, or an error it wraps, is a SQLite unique-constraint failure. */
+export function isUniqueViolation(err: unknown): boolean {
+  for (let e = err; e instanceof Error; e = e.cause) {
+    if (e.message.includes('UNIQUE constraint failed')) return true
+  }
+  return false
+}

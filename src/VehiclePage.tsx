@@ -3,6 +3,7 @@ import { gridEntries } from '../shared/scheduleView'
 import type { AddMenuProps } from './AddMenu'
 import { OtherMaintenance } from './OtherMaintenance'
 import { PageShell } from './PageShell'
+import { Renewals } from './Renewals'
 import { ServiceCard } from './ServiceCard'
 import { useDrawer } from './useDrawer'
 import { VehicleBar } from './VehicleBar'
@@ -48,6 +49,8 @@ function VehicleContent({ data, onChanged }: { data: VehicleDetailResponse; onCh
           ))}
         </ul>
       )}
+
+      <Renewals renewals={data.renewals} vehicle={vehicle} onChanged={onChanged} />
 
       <OtherMaintenance
         items={data.otherMaintenance}

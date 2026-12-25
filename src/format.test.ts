@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, describeMileage, formatInterval, formatMilesSince, formatPoint, formatTimeSince } from './format'
+import { centsToInput, describeMileage, formatExpiration, formatInterval, formatMilesSince, formatPoint, formatTimeSince } from './format'
 
 describe('format', () => {
   it('joins known parts of a due point', () => {
@@ -13,6 +13,10 @@ describe('format', () => {
     expect(centsToInput(500)).toBe('5.00')
     expect(centsToInput(0)).toBe('0.00')
     expect(centsToInput(null)).toBe('')
+  })
+  it('shows inspection by month and registration by day', () => {
+    expect(formatExpiration('inspection', '2027-06-30')).toBe('Jun 2027')
+    expect(formatExpiration('registration', '2027-06-14')).toBe('Jun 14, 2027')
   })
   it('describes intervals', () => {
     expect(formatInterval(10000, 12)).toBe('Every 10,000 mi or 12 months')

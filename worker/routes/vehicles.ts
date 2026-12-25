@@ -32,13 +32,14 @@ vehicleRoutes.get('/vehicles/:id', async (c) => {
   const [row] = await db.select(vehicleColumns).from(vehicles).where(eq(vehicles.id, id))
   if (!row) return c.json(notFound('Vehicle not found'), 404)
 
-  const { vehicle, items, dueItems } = (await statusByVehicle(db, [row], today)).get(id)!
+  const { vehicle, items, dueItems, renewals } = (await statusByVehicle(db, [row], today)).get(id)!
   return c.json<VehicleDetailResponse>({
     vehicle,
     today,
     items,
     dueItems,
     otherMaintenance: await otherMaintenance(db, id),
+    renewals,
   })
 })
 

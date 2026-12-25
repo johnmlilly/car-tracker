@@ -39,6 +39,16 @@ overdue, soon, and leftover items. Optional; no behavior change.
 **Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The count now lives in
 `statusByVehicle` at `worker/status.ts:214`. The new D1 test only checks that
 attention does not change after a battery record; no test pins the count itself.
+Fixed in feature 13: the count is now the pure `countAttention` in `shared/schedule.ts`,
+tested in `shared/renewals.test.ts`.
+Re-examined 2026-12-23 at e6fffd8: reopened, partly repaired. The helper only counts a list
+of statuses. The part this finding is about, which lists go in, is still inline at
+`worker/status.ts:242`. Removing `...merged.dueItems` there, which drops leftover Minder
+items from the overdue count, still passes all 526 tests. Renewals in the count are pinned
+by the D1 test. The code itself is correct. To close: one D1 test that logs a Minder code
+with a service that has no schedule item and checks `attention.overdue`.
+Re-examined 2026-12-23 at ae960b7: still open. Removing `...merged.dueItems` still passes the
+`worker` and `shared` tests.
 
 ### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
 
@@ -90,6 +100,9 @@ empty `RECEIPTS.list()`. Add the `Cache-Control` assertion to the existing file 
 **Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The rollback branch is
 now at `worker/routes/receipts.ts:127`, and no route test asserts `Cache-Control`
 or forces the insert to fail.
+Re-examined 2026-12-23 at e6fffd8: still open for the receipt rollback, now at
+`worker/routes/receipts.ts:120`. The file headers moved to the shared `fileHeaders`, and the
+renewals D1 test now checks `Cache-Control` and the JPEG `Content-Type` through it.
 
 ### F-06 [P3] open - Coding standards still list R2 as planned and omit the D1 test harness
 
@@ -188,4 +201,81 @@ window, and no saved data changes. The hook behaved this way before; the edit fo
 more place where typing can be lost.
 **Suggested fix:** When a refresh fails and data is already on screen, keep that data and show
 a small "Couldn't refresh" message with a retry instead of the full error panel.
+**Resolution:**
+Re-examined 2026-12-23 at e6fffd8: still open, and the Renew drawer is one more place it
+happens. Deleting a saved date refreshes the page while the form stays open. With that
+refresh failing, the drawer and the typed date and cost are replaced by "Couldn't load this
+vehicle." (reproduced at 1280px and 390px). The delete itself had succeeded.
+
+### F-21 [P3] open - An empty PDF is dropped and the renewal saves without it
+
+**File:** src/RenewalForm.tsx:102
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `classifyFile` accepts a 0 byte PDF, so the drawer shows "Selected:
+empty.pdf". The server treats an empty file as no file, as the spec says, and returns 201.
+The drawer closes as if everything saved, but the entry has no file and nothing says so.
+Reproduced in the built app at 1280px and 390px. It needs a broken or unfinished download,
+and an entry cannot get a file later, so the fix is to delete it and enter it again. An
+empty image is not affected because it fails to decode.
+**Suggested fix:** In `chooseFile`, reject `chosen.size === 0` with a file message such as
+"That file is empty. Choose another." Leave the server rule as the spec has it.
+**Resolution:**
+
+### F-22 [P3] open - Focus leaves the Renew drawer when a save fails
+
+**File:** src/RenewalForm.tsx:159
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `<fieldset disabled={saving}>` disables the focused Save button, so the
+browser moves focus to the page body. After a failed save it stays there. Reproduced in the
+built app at 1280px and 390px: press Enter on Save with the request blocked, and
+`document.activeElement` is `BODY`. The next Tab goes back into the drawer, but on wide
+screens it lands on Close, not on Save or the field with the error. The error text is still
+announced by its alert role, and nothing typed is lost.
+**Suggested fix:** After a failed save, focus the first field with an error, or Save when
+the error is for the whole form, once the fieldset is enabled again.
+**Resolution:**
+
+### F-23 [P3] open - Dealer "safety inspection" lines no longer match Multi-point inspection
+
+**File:** migrations/0013_state_inspection.sql:6
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The keyword `safety inspection` is not specific to Virginia. With the
+migrated keywords, `27-point safety inspection`, `Courtesy safety inspection`, and `Brake
+safety inspection` now suggest State inspection, and `Multi-Point Safety Inspection` suggests
+nothing. All four suggested Multi-point inspection before. If a Minder B item is open and the
+suggestion is accepted, the multi-point inspection stays overdue after it was done. The
+migration also moves past lines with this wording, including `Multi-Point Safety Inspection`,
+so it disagrees with the matcher there. The code follows the spec's rule, and the owner can
+change the service at review or by editing the record.
+**Suggested fix:** Before the remote migration, list the matching live lines with a read-only
+`SELECT` and confirm each is a state inspection. If dealer wording like this appears, use
+narrower phrases such as `virginia safety inspection` in both places. That narrows the spec's
+rule, so it needs the owner's decision.
+**Resolution:**
+
+### F-24 [P3] open - Minder items already closed by a state inspection stay closed
+
+**File:** migrations/0013_state_inspection.sql:8
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The migration changes `service_items.service_id` but not
+`due_items.closed_by_service_item_id`. Reproduced on a scratch database: a Multi-point
+inspection item from code B, closed by `Fee: Virginia State Inspection`, is still closed after
+`0013`, now by a State inspection line. The multi-point inspection never shows as due. Editing
+only the shop on that record then reopens it as overdue since the old code date, with no
+explanation. The wrong closure predates this change. Whether the live data has one is not known.
+**Suggested fix:** Before the remote migration, run a read-only `SELECT` for due items whose
+closing line has a different service once relabeled. If any exist, decide per item whether to
+reopen it, and add that statement to `0013` before it is applied. If none exist, close this.
+**Resolution:**
+
+### F-25 [P3] open - No test uses the State inspection keywords the migration stores
+
+**File:** worker/receiptExtraction.test.ts:97
+**Found:** 2026-12-23 by /audit independent (scope: current; lens: tests)
+**Why it matters:** The matcher tests use a hand-written copy of the service list, and the
+migration test checks only relabeled lines. Removing `safety inspection` from the keywords in
+`0013` still passes all 532 tests, but new receipts with that wording would match Multi-point
+inspection again. The stored keywords are correct today.
+**Suggested fix:** In `worker/db/migrations.d1.test.ts`, load `services` from the migrated
+database and assert that `matchService` returns State inspection for one line of each wording.
 **Resolution:**
