@@ -3,6 +3,7 @@ import type { ErrorResponse } from '../shared/api'
 import { minderRoutes } from './routes/minder'
 import { odometerRoutes } from './routes/odometer'
 import { receiptRoutes } from './routes/receipts'
+import { renewalRoutes } from './routes/renewals'
 import { serviceRecordRoutes } from './routes/serviceRecords'
 import { vehicleRoutes } from './routes/vehicles'
 
@@ -15,6 +16,7 @@ app.route('/', odometerRoutes)
 app.route('/', minderRoutes)
 app.route('/', serviceRecordRoutes)
 app.route('/', receiptRoutes)
+app.route('/', renewalRoutes)
 
 app.notFound((c) => c.json<ErrorResponse>({ error: { message: 'Not found' } }, 404))
 

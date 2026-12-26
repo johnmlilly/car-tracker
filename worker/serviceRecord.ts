@@ -1,25 +1,13 @@
 import type { ServiceItemInput, ServiceRecordInput } from '../shared/api'
-import { MAX_CENTS } from '../shared/money'
 import { isIsoDate, todayInEastern } from '../shared/schedule'
-import { MILES_MESSAGE, parseMiles } from './validate'
+import { AMOUNT_MESSAGE, MILES_MESSAGE, parseCents, parseMiles } from './validate'
 
 export const MAX_LINE_ITEMS = 30
 export const MAX_SHOP_LENGTH = 100
 export const MAX_DESCRIPTION_LENGTH = 200
 
-const AMOUNT_MESSAGE = 'Enter an amount from $0 to $99,999.99.'
-
 export type ServiceRecordParseResult =
   { ok: true; value: ServiceRecordInput } | { ok: false; fields: Record<string, string> }
-
-/** Integer cents, `null` for null/absent, `undefined` when invalid. */
-function parseCents(value: unknown): number | null | undefined {
-  if (value === null || value === undefined) return null
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > MAX_CENTS) {
-    return undefined
-  }
-  return value
-}
 
 function parseItem(
   raw: unknown,

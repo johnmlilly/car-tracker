@@ -76,24 +76,19 @@ codes on top of its intervals.
 - When a service has both an interval and an open Minder item, the worse status
   wins: an open Minder item is always overdue.
 
-### Registration, inspection, and emissions (both vehicles)
+### Registration and inspection (both vehicles)
 
-- Each vehicle tracks three Virginia expiration dates: **registration**, **safety
-  inspection**, and **emissions**. I enter them from the sticker or DMV notice;
-  there is no DMV lookup.
+- Each vehicle tracks two Virginia expiration dates: **registration** and **safety
+  inspection**. I enter them from the sticker or DMV notice; there is no DMV lookup.
 - The dates are independent. Inspection is a month and year and expires at the end
-  of that month. Emissions can be marked **not required** per vehicle.
-- "Soon": within **60 days** for registration and emissions, **30 days** for
-  inspection. "Overdue": past the expiration date.
-- If emissions expires before registration is due, registration shows "Emissions
-  needed first".
+  of that month.
+- "Soon": within **60 days** for registration, **30 days** for inspection.
+  "Overdue": past the expiration date.
 - Renewing enters a new expiration date and keeps the old one as history, with
   optional cost and photo or PDF.
-- Each vehicle page has a section for all three; home cards show the next
-  expiration.
-
-> TODO: confirm against DMV notices whether each vehicle needs emissions and which
-> renewals registration depends on.
+- Each vehicle page has a section for both; home cards show the next expiration, and
+  both dates count toward the soon and overdue counts.
+- Emissions is not tracked: neither vehicle needs a test.
 
 ### Closing due items
 
@@ -144,8 +139,7 @@ codes on top of its intervals.
   soon or overdue.
 - **Overdue alert**: when an item newly becomes overdue, one email the next
   morning rather than waiting for Monday.
-- The digest and overdue alert cover service items and registration, inspection,
-  and emissions.
+- The digest and overdue alert cover service items, registration, and inspection.
 - **Odometer nudge** in the digest when the latest reading is over 30 days old.
 
 ### Explicit non-goals (MVP)
@@ -185,8 +179,8 @@ codes on top of its intervals.
 - `odometer_logs`: manual readings and readings taken from records
 - `receipts`: R2 key, status (`pending`, `review`, `confirmed`), raw extraction
   JSON
-- Renewals: per vehicle and type (registration, inspection, emissions), each
-  expiration date with optional cost and file, plus whether emissions is required
+- Renewals: per vehicle and type (registration, inspection), each
+  expiration date with optional cost and file
 - Reminder send state: enough to avoid duplicate overdue alerts
 
 > TODO: exact Corolla intervals and Odyssey Minder sub-item meanings come from the
@@ -218,7 +212,7 @@ It won't. Personal tool; no ads, accounts, or payments.
 ## 7. UI/UX - How should this look and feel?
 
 - **Home**: two vehicle cards (Odyssey, Corolla), each with estimated mileage and a
-  count of soon/overdue items and the next registration, inspection, or emissions
+  count of soon/overdue items and the next registration or inspection
   expiration. Tap through to the full item list: status, last
   done, next due.
 - **Primary action**: a prominent **Add receipt** button, always in thumb reach.

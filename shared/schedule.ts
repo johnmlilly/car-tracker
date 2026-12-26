@@ -96,6 +96,13 @@ export function computeDue(item: IntervalInput): DuePoint {
 
 const SEVERITY: Record<Exclude<ItemStatus, 'unknown'>, number> = { ok: 0, soon: 1, overdue: 2 }
 
+export function countAttention(statuses: ItemStatus[]): { soon: number; overdue: number } {
+  return {
+    soon: statuses.filter((s) => s === 'soon').length,
+    overdue: statuses.filter((s) => s === 'overdue').length,
+  }
+}
+
 /** Worse of the date and mileage statuses; `unknown` when neither can be computed. */
 export function computeStatus(
   due: DuePoint,

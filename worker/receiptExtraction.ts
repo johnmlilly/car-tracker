@@ -64,19 +64,32 @@ function escapeRegExp(value: string): string {
 /**
  * The one service whose keywords appear in `description` as whole words or
  * phrases (case-insensitive), optionally pluralized with `s` or `es`. Null when
- * no service or more than one matches. Other-maintenance services count only when
+ * no service or more than one matches. A longer phrase beats a keyword inside it, so
+ * "State inspection" is not also a plain "inspection". Other-maintenance services count only when
  * no scheduled service matches, so "Brake pad inspection" stays an inspection.
  */
 export function matchService(
   description: string,
   services: { id: number; keywords: string[]; kind: 'scheduled' | 'other' }[],
 ): number | null {
-  const matched = services.filter((service) =>
-    service.keywords.some((keyword) =>
+  const hits = services.map((service) => ({
+    ...service,
+    keywords: service.keywords.filter((keyword) =>
       new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(keyword)}(?:e?s)?(?![\\p{L}\\p{N}])`, 'iu').test(
         description,
       ),
     ),
+  }))
+  const matched = hits.filter(
+    ({ id, keywords }) =>
+      keywords.length > 0 &&
+      !hits.some(
+        (other) =>
+          other.id !== id &&
+          keywords.every((keyword) =>
+            other.keywords.some((longer) => longer !== keyword && longer.includes(keyword)),
+          ),
+      ),
   )
   const scheduled = matched.filter((service) => service.kind === 'scheduled')
   const candidates = scheduled.length ? scheduled : matched

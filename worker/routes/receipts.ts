@@ -1,30 +1,31 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
-import {
-  MAX_RECEIPT_BYTES,
-  type ErrorResponse,
-  type ReceiptDetail,
-  type ReceiptExtraction,
-  type ReceiptView,
-  type ReceiptsResponse,
+import type {
+  ErrorResponse,
+  ReceiptDetail,
+  ReceiptExtraction,
+  ReceiptView,
+  ReceiptsResponse,
 } from '../../shared/api'
 import { todayInEastern } from '../../shared/schedule'
 import { dueItems, minderLogs, receipts, services, vehicles } from '../db/schema'
 import { createClient, extractReceipt } from '../extract'
-import { type Db, findVehicle, notFound, parseId } from '../http'
+import { type Db, findVehicle, isUniqueViolation, notFound, parseId } from '../http'
 import { normalizeCode } from '../minder'
-import { FILE_MESSAGES, parseReceiptUpload, VEHICLE_MESSAGE } from '../receipt'
+import {
+  EXTENSIONS,
+  FILE_MESSAGES,
+  fileHeaders,
+  MAX_BODY_BYTES,
+  parseReceiptUpload,
+  VEHICLE_MESSAGE,
+} from '../receipt'
 import { ExtractError, matchService, parseExtraction } from '../receiptExtraction'
 import { parseServiceRecordInput } from '../serviceRecord'
 import { prepareServiceRecordInsert } from '../serviceRecordWrite'
 
 export const receiptRoutes = new Hono<{ Bindings: Env }>()
-
-/** Leaves room for multipart boundaries and the vehicleId field. */
-const MAX_BODY_BYTES = MAX_RECEIPT_BYTES + 64 * 1024
-
-const EXTENSIONS = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'application/pdf': 'pdf' } as const
 
 const RECEIPT_NOT_FOUND = 'Receipt not found'
 const ALREADY_READ = 'This receipt has already been read.'
@@ -42,14 +43,6 @@ async function openMinderCode(db: Db, vehicleId: number): Promise<string | null>
     .orderBy(desc(minderLogs.loggedAt), desc(minderLogs.id))
     .limit(1)
   return row?.code ?? null
-}
-
-/** True when `err`, or an error it wraps, is a SQLite unique-constraint failure. */
-function isUniqueViolation(err: unknown): boolean {
-  for (let e = err; e instanceof Error; e = e.cause) {
-    if (e.message.includes('UNIQUE constraint failed')) return true
-  }
-  return false
 }
 
 async function vehicleModel(db: Db, vehicleId: number) {
@@ -291,18 +284,7 @@ receiptRoutes.get('/receipts/:id/file', async (c) => {
   const object = await c.env.RECEIPTS.get(row.r2Key)
   if (!object) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
 
-  // Uploaded bytes are untrusted: never let the browser sniff them into HTML,
-  // and sandbox images so nothing runs from them on the app's origin. PDFs skip
-  // the sandbox (owner decision 2026-11-11) because browsers refuse to render a
-  // sandboxed PDF in the review page's iframe; their bytes were checked to start
-  // with %PDF- at upload and nosniff keeps them rendered as PDF.
-  return c.body(object.body, 200, {
-    'Content-Type': row.contentType,
-    'Content-Disposition': 'inline',
-    'X-Content-Type-Options': 'nosniff',
-    ...(row.contentType === 'application/pdf' ? {} : { 'Content-Security-Policy': 'sandbox' }),
-    'Cache-Control': 'private, max-age=3600',
-  })
+  return c.body(object.body, 200, fileHeaders(row.contentType))
 })
 
 receiptRoutes.delete('/receipts/:id', async (c) => {

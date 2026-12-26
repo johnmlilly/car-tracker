@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DueItemView, ScheduleItemView } from './api'
-import { barFraction, countdown, describeCountdown, gridEntries, pickNextDue } from './scheduleView'
+import { barFraction, countdown, describeCountdown, dueServices, gridEntries, pickNextDue } from './scheduleView'
 
 const TODAY = '2026-11-13'
 
@@ -125,6 +125,30 @@ describe('gridEntries', () => {
     const b = item({ ...milesOnly, id: 3, serviceName: 'B', status: 'ok' })
     const c = item({ ...milesOnly, id: 4, serviceName: 'C', status: 'ok' })
     expect(gridEntries([a, c, b], [], 53_000, TODAY).map((e) => e.item.serviceName)).toEqual(['B', 'C', 'A'])
+  })
+})
+
+describe('dueServices', () => {
+  it('lists only soon and overdue services, most urgent first', () => {
+    const late = item({ ...milesOnly, id: 2, serviceName: 'Cabin air filter', nextDueMiles: 54_000, status: 'overdue' })
+    const unknown = item({ id: 3, serviceName: 'Spark plugs' })
+    const entries = gridEntries([unknown, monthsOnly, milesOnly, late], [minderDue], 54_600, TODAY)
+    expect(dueServices(entries)).toEqual([
+      { serviceName: 'Multi-point inspection', status: 'overdue', detail: 'Minder B' },
+      { serviceName: 'Cabin air filter', status: 'overdue', detail: '600 mi overdue' },
+      { serviceName: 'Tire rotation', status: 'soon', detail: '400 mi left' },
+    ])
+  })
+
+  it('names the Minder code when the car asked before the interval ran out', () => {
+    const oil = item({ ...milesOnly, status: 'overdue', minderSince: { code: 'A1', date: '2026-11-02' } })
+    expect(dueServices(gridEntries([oil], [], 52_000, TODAY))).toEqual([
+      { serviceName: 'Tire rotation', status: 'overdue', detail: 'Minder A1' },
+    ])
+  })
+
+  it('is empty when nothing is due', () => {
+    expect(dueServices(gridEntries([monthsOnly, item({})], [], null, TODAY))).toEqual([])
   })
 })
 

@@ -111,6 +111,26 @@ export const dueItems = sqliteTable(
   (t) => [unique().on(t.minderLogId, t.serviceId)],
 )
 
+export const renewals = sqliteTable(
+  'renewals',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    vehicleId: integer('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id),
+    kind: text('kind', { enum: ['registration', 'inspection'] }).notNull(),
+    /** Inspection stores the last day of its month. */
+    expiresOn: text('expires_on').notNull(),
+    costCents: integer('cost_cents'),
+    r2Key: text('r2_key').unique(),
+    contentType: text('content_type', { enum: ['image/webp', 'image/jpeg', 'application/pdf'] }),
+  },
+  (t) => [
+    unique().on(t.vehicleId, t.kind, t.expiresOn),
+    check('renewals_file_complete', sql`(${t.r2Key} IS NULL) = (${t.contentType} IS NULL)`),
+  ],
+)
+
 export const serviceRecords = sqliteTable(
   'service_records',
   {

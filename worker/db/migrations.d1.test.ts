@@ -42,7 +42,39 @@ describe('migrations', () => {
               (SELECT count(*) FROM schedule_items si JOIN services s ON s.id = si.service_id WHERE s.kind = 'other') AS items,
               (SELECT count(*) FROM minder_codes m JOIN services s ON s.id = m.service_id WHERE s.kind = 'other') AS codes`,
     ).first()
-    expect(counts).toEqual({ scheduled: 12, items: 0, codes: 0 })
+    expect(counts).toEqual({ scheduled: 13, items: 0, codes: 0 })
+  })
+
+  it('moves past state inspections off Multi-point inspection, and nothing else', async () => {
+    const lines: [string, string | null, string | null][] = [
+      ['Fee: Virginia State Inspection', 'Multi-point inspection', 'State inspection'],
+      ['Performed Virginia Safety Inspection', 'Multi-point inspection', 'State inspection'],
+      ['Multi-point inspection', 'Multi-point inspection', 'Multi-point inspection'],
+      ['State inspection and oil', 'Oil and filter change', 'Oil and filter change'],
+      ['State inspection', null, null],
+    ]
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO service_records (id, vehicle_id, date) VALUES (1, 1, '2025-01-01')`),
+      ...lines.map(([description, before]) =>
+        env.DB.prepare(
+          `INSERT INTO service_items (service_record_id, description, service_id)
+           VALUES (1, ?1, (SELECT id FROM services WHERE name = ?2))`,
+        ).bind(description, before),
+      ),
+    ])
+    const sql = readFileSync(join(import.meta.dirname, '../../migrations/0013_state_inspection.sql'), 'utf8')
+    await env.DB.prepare(sql.split('--> statement-breakpoint')[1]).run()
+    const { results } = await env.DB.prepare(
+      `SELECT i.description, s.name FROM service_items i LEFT JOIN services s ON s.id = i.service_id ORDER BY i.id`,
+    ).all<{ description: string; name: string | null }>()
+    expect(results.map((r) => [r.description, r.name])).toEqual(lines.map(([d, , after]) => [d, after]))
+
+    const uses = await env.DB.prepare(
+      `SELECT (SELECT count(*) FROM schedule_items WHERE service_id = s.id) AS items,
+              (SELECT count(*) FROM minder_codes WHERE service_id = s.id) AS codes
+       FROM services s WHERE s.name = 'State inspection'`,
+    ).first()
+    expect(uses).toEqual({ items: 0, codes: 0 })
   })
 
   it('links only obvious past lines to other maintenance', async () => {

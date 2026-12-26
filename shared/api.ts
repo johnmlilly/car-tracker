@@ -8,10 +8,30 @@ export interface Vehicle {
   id: number
   name: string
   scheduleModel: ScheduleModel
+  /** Soon and overdue counts across service items and renewals. */
   attention: { soon: number; overdue: number } | null
   mileage: MileageSummary | null
   /** Most urgent tracked item; null when nothing has a known status. */
   nextDue: NextDueView | null
+  /** Earliest current registration or inspection date; null when none is set. */
+  nextExpiration: { kind: RenewalKind; expiresOn: string; status: ItemStatus } | null
+}
+
+export type RenewalKind = 'registration' | 'inspection'
+
+export interface RenewalEntry {
+  id: number
+  expiresOn: string
+  costCents: number | null
+  hasFile: boolean
+}
+
+export interface RenewalView {
+  kind: RenewalKind
+  status: ItemStatus
+  current: RenewalEntry | null
+  /** Older entries, newest first. */
+  history: RenewalEntry[]
 }
 
 export interface NextDueView {
@@ -50,6 +70,8 @@ export interface VehicleDetailResponse {
   dueItems: DueItemView[]
   /** Every service without an interval, by name. */
   otherMaintenance: OtherMaintenanceView[]
+  /** Always registration, then inspection. */
+  renewals: RenewalView[]
 }
 
 export interface OtherMaintenanceView {
