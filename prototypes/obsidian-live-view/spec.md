@@ -1,8 +1,8 @@
 # Spec: Obsidian live view
 
-**From build-plan:** feature 20, after feature 13
-**Status:** reviewed, ready to build after feature 13
-**Depends on:** feature 13 (renewals) merged, migrated, and deployed
+**From build-plan:** feature 31
+**Status:** reviewed, ready to build
+**Depends on:** feature 13 (renewals) merged and migrated 2026-12-25
 **Chosen layouts:** A (`table`) on the dashboard and D (`car`) in each car's note
 **Prototype:** `index.html` in this folder, static HTML and CSS (`#table`, `#car`, `#states`)
 
@@ -65,7 +65,8 @@ No new endpoints. All calls are GET.
 - `table` lists soon and overdue renewals under Needs attention, with a second table of
   every current date. `car` has a Renewals section.
 - Show dates as the app does: `RENEWAL_LABELS` and `formatExpiration` (inspection is
-  month and year). Move them from `src/format.ts` to `shared/format.ts` so both use them.
+  month and year). Feature 14 moves them to `shared/format.ts`; if it hasn't merged,
+  move them as part of this feature.
   A date that isn't set shows "Not set".
 - Include `dueItems` (open Minder items with no schedule item); they are overdue.
 - Fetch when a block renders and on Refresh; no background polling. Blocks rendered together share one request per URL.
