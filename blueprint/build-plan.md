@@ -41,7 +41,6 @@ IDs are never renumbered.
 - [ ] 22. **Editable intervals** - change a service's miles and months interval per vehicle from its schedule card, with at least one of the two required; check the seeded intervals for both vehicles against the owner's manuals
 - [ ] 23. **Minder codes show as due now** - a logged Minder code opens its services as "Due now" instead of "Overdue", since the car shows codes before the service is late; changes the "overdue immediately" rule in `project-plan.md`, and the spec decides sort order, attention counts, and when (if ever) an open code becomes overdue
 - [ ] 24. **Faster service entry** - suggest shops from past records, and add a "Mark done" button on each service card that opens the add-service form prefilled with that service, today's date, and the estimated mileage to confirm or correct; uses saved data only, with no Claude API calls
-- [ ] 25. **Collapsed OK services** - on the vehicle page, overdue, due soon, and not-yet-set services stay visible, and OK ones collapse by default under one row with a count (such as "8 services OK") that expands on tap
 - [ ] 26. **Installable app** - web app manifest, home screen icons including the iPhone touch icon, and standalone display; online only
 - [ ] 27. **Data export** - download service records with line items, odometer readings, Minder codes, and renewals as CSV and JSON, for backup or when selling a car
 
