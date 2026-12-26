@@ -31,13 +31,27 @@ Do not renumber completed features; their archived specs refer to these IDs.
 - [x] 13. **Registration and inspection tracking** - each vehicle page gets a section with the Virginia registration and safety inspection expiration dates, entered by hand from the sticker or DMV notice; each is independent with its own OK / soon / overdue status (soon: 60 days for registration, 30 for inspection), and inspection is month and year and expires at month end; renewing enters a new date and keeps the old one as history, with optional cost and photo or PDF; home cards show the next expiration, and both dates count in the soon and overdue chips
 - [ ] 14. **Email reminders** - Resend weekly digest (Monday 8am Eastern, only when needed), next-morning overdue alert, stale-odometer nudge; covers service items, registration, and inspection
 
+### Milestone 5 - Trust and ease of use
+
+Comes before Milestone 4 in build order. Numbers continue from 19 because existing
+IDs are never renumbered.
+
+- [ ] 20. **Mileage fallback for services without an odometer** - a record saved without an odometer currently resets only the date, so the service can still show overdue by miles; use the estimated mileage on the service date for its miles countdown, marked as estimated and never saved as an odometer reading; when no estimate is possible, ask for a reading
+- [ ] 21. **Receipt flow and review checks** - after a successful read, go straight to the review screen instead of the receipts list; allow deleting a receipt or changing its vehicle while it is in review; warn, without blocking Confirm, when line items don't add up to the total or when a record with the same vehicle, date, and total already exists; the checks are plain code with no extra Claude API calls
+- [ ] 22. **Editable intervals** - change a service's miles and months interval per vehicle from its schedule card, with at least one of the two required; check the seeded intervals for both vehicles against the owner's manuals
+- [ ] 23. **Minder codes show as due now** - a logged Minder code opens its services as "Due now" instead of "Overdue", since the car shows codes before the service is late; changes the "overdue immediately" rule in `project-plan.md`, and the spec decides sort order, attention counts, and when (if ever) an open code becomes overdue
+- [ ] 24. **Faster service entry** - suggest shops from past records, and add a "Mark done" button on each service card that opens the add-service form prefilled with that service, today's date, and the estimated mileage to confirm or correct; uses saved data only, with no Claude API calls
+- [ ] 25. **Collapsed OK services** - on the vehicle page, overdue, due soon, and not-yet-set services stay visible, and OK ones collapse by default under one row with a count (such as "8 services OK") that expands on tap
+- [ ] 26. **Installable app** - web app manifest, home screen icons including the iPhone touch icon, and standalone display; online only
+- [ ] 27. **Data export** - download service records with line items, odometer readings, Minder codes, and renewals as CSV and JSON, for backup or when selling a car
+
 ### Milestone 4 - Code health
 
 Behavior stays the same unless a review finds a bug. These can be pulled forward
 with `/feature <number>`.
 
 - [ ] 15. **Architecture review** - review the whole codebase (client, Worker, shared, schema) for module boundaries, logic in the wrong layer, oversized components and functions, inconsistent API and error handling patterns, and outdated docs; record prioritized findings and add any large refactors here as their own items
-- [ ] 16. **DRY and dead code cleanup** - consolidate duplicated logic, validation, types, and UI patterns (forms, drawers, loading and error states, route handlers); remove unused code, exports, files, and dependencies; also remove the unused bulk import leftovers: the `import` record source (`worker/db/schema.ts`, `shared/api.ts`), the "Imported" label (`src/HistoryRow.tsx`), and the `receipts.import_batch_id` column (needs a migration)
+- [ ] 16. **DRY and dead code cleanup** - consolidate duplicated logic, validation, types, and UI patterns (forms, drawers, loading and error states, route handlers); split up `src/ServiceForm.tsx`; remove unused code, exports, files, and dependencies; also remove the unused bulk import leftovers: the `import` record source (`worker/db/schema.ts`, `shared/api.ts`), the "Imported" label (`src/HistoryRow.tsx`), and the `receipts.import_batch_id` column (needs a migration)
 - [ ] 17. **Test suite cleanup** - fix or rewrite flaky tests (real time, shared state, order dependence), remove redundant and low-value ones, share fixtures and setup, and fill gaps on high-risk paths (data writes, deletes, uploads, due status); check stability with repeated and shuffled runs
 - [ ] 18. **CI and lint guardrails** - run lint, tests, and build on every push and pull request; consider type-aware lint rules so the cleanup holds
-- [ ] 19. **Open findings and dependency upkeep** - resolve or explicitly accept the open items in `blueprint/context/findings.md`, and update dependencies, including `npm audit` results
+- [ ] 19. **Open findings and dependency upkeep** - resolve or explicitly accept the open items in `blueprint/context/findings.md`, including F-03 (receipt delete reports an error after the receipt is already gone when the R2 delete fails), and update dependencies, including `npm audit` results
