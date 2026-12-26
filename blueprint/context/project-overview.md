@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash ce0ceca75cfb21207cc148231aeef34724cc83619b76d89b6287865f8340355a -->
+<!-- blueprint:source-hash 4a69df8b299bcde65d1a22066609c36ca39b67d18dc4f7e2f224dea4879d57d5 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -36,7 +36,7 @@ on top. These rules drive several features; keep them consistent.
 
 **Fixed intervals (both vehicles)**
 - Each service has an interval in miles and/or months (seeded, editable). The
-  Odyssey starts with the Corolla's services and intervals, except tire rotation
+  Odyssey starts with the Corolla's services and intervals, including tire rotation
   every 5,000 miles.
 - One-time "last done" baseline per item (date and/or mileage).
 - Next due = last done + interval; whichever of miles or date comes first.
@@ -147,7 +147,7 @@ Milestone 5 - Trust and ease of use (built before Milestone 4)
 - **29. UI bug fixes** - dark-mode photo chips, covered home text, "Set" vs "Edit"
   label, "~" on home mileage, 44px tap targets, 4.5:1 text contrast.
 - **22. Editable intervals** - edit miles and months per vehicle and service; check the
-  seeded values against the owner's manuals.
+  seeded values and the Odyssey Minder code meanings against the owner's manuals.
 - **23. Minder codes show as due now** - replaces overdue for open codes; the spec sets
   sort order, counts, and when a code becomes overdue.
 - **24. Faster service entry** - shop suggestions from past records; "Mark done" on
@@ -276,8 +276,8 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `itemKey` (text, nullable) - identifies the overdue item or renewal for alert dedupe
 - `sentAt` (timestamp)
 
-> TODO: exact intervals are still unverified against the owner's manuals (feature 22),
-> as are the Odyssey Minder sub-item meanings.
+> TODO: exact intervals and Odyssey Minder sub-item meanings are still unverified against
+> the owner's manuals (feature 22).
 
 ### extractReceipt() contract
 Returns `{ date, shop, odometer, totalCents, minderCode, lineItems: [{ description,
@@ -346,16 +346,3 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - **Migrations**: apply Drizzle migrations to D1 before deploying dependent code.
 
 Resource names: Worker and D1 database `car-tracker`, R2 bucket `car-tracker-receipts`.
-
-## Open questions
-
-> Resolve in the plans, then re-run /overview.
-
-- **Minder status**: `project-plan.md` says a logged code is overdue immediately; feature
-  23 changes that to due now. Update the project plan when it is agreed.
-- **Theme**: `project-plan.md` section 7 says the app follows system light/dark; feature 8
-  shipped light by default with a saved Light/Dark choice, which this overview uses.
-- **Odyssey tire rotation**: `project-plan.md` calls 5,000 miles an exception, but the
-  Corolla is seeded at 5,000 miles too (finding F-01).
-- Odyssey Minder sub-item meanings need a check against the owner's manual; no feature
-  covers this yet (22 covers intervals only).

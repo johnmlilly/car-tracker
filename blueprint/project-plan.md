@@ -43,7 +43,7 @@ codes on top of its intervals.
 
 - Each canonical service has an interval in miles and/or months, seeded from the
   maintenance schedule and editable. The Odyssey starts with the same services
-  and intervals as the Corolla, except tire rotation every 5,000 miles.
+  and intervals as the Corolla, including tire rotation every 5,000 miles.
 - A one-time **"last done" baseline** per item (date and/or mileage) seeds the
   starting point, so the dashboard is useful on day one without history.
 - Next due = last done + interval, by miles and by date; whichever comes first.
@@ -65,8 +65,9 @@ codes on top of its intervals.
 - A **Minder lookup table** maps letters and sub-items to canonical services. Its
   contents come from the Odyssey owner's manual and are verified by hand.
 - I **log the code when the car shows it**. That opens the mapped services as due
-  items, and they are **overdue from the moment they are logged** (the car is
-  already asking for them).
+  items, and they show as **due now** from the moment they are logged: the car is
+  asking for them, but they aren't late yet. (Shown as overdue until feature 23
+  ships.)
 - The code is also read from receipts as a **cross-check**: if the receipt's code
   differs from the logged code, review flags it and I pick the correct one before
   confirming.
@@ -74,7 +75,7 @@ codes on top of its intervals.
   Minder item is closed and only its interval (if any) drives its status until I
   log a new code.
 - When a service has both an interval and an open Minder item, the worse status
-  wins: an open Minder item is always overdue.
+  wins.
 
 ### Registration and inspection (both vehicles)
 
@@ -93,15 +94,16 @@ codes on top of its intervals.
 ### Closing due items
 
 - A confirmed service record closes **only the items it actually covers**. If
-  `B12` opened four items and the receipt shows two, the other two stay overdue
+  `B12` opened four items and the receipt shows two, the other two stay open
   until a later record covers them.
 
 ### Status
 
-- Each item is **OK**, **soon**, or **overdue**.
+- Each item is **OK**, **soon**, or **overdue**; open Minder items are **due now**.
 - Interval items (both vehicles) "soon": within **1,000 miles or 30 days** of the
   due point, whichever comes first. "Overdue": past either.
-- Odyssey logged Minder items: overdue immediately, regardless of interval.
+- Odyssey logged Minder items: due now immediately, regardless of interval. Feature
+  23's spec decides when, if ever, an open code becomes overdue.
 - Status is shown with color plus a text label, never color alone.
 
 ### Mileage
@@ -217,8 +219,8 @@ It won't. Personal tool; no ads, accounts, or payments.
   done, next due.
 - **Primary action**: a prominent **Add receipt** button, always in thumb reach.
   Secondary: log odometer, log Minder code, manual entry.
-- **Style**: clean and utilitarian. Follows system light/dark. Status by color plus
-  text label.
+- **Style**: clean and utilitarian. Light by default, with a Light/Dark choice
+  saved per device. Status by color plus text label.
 - **Mobile-first** for everyday use.
 
 ## 8. Deployment - Where and how will this ship?
