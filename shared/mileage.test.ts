@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateMileage } from './mileage'
+import { estimateMileage, estimateMileageOn, fillMissingMileage } from './mileage'
 
 const r = (date: string, odometer: number) => ({ date, odometer })
 
@@ -69,5 +69,47 @@ describe('estimateMileage', () => {
   it('does not extrapolate when today is the latest reading date', () => {
     const readings = [r('2026-10-01', 59_000), r('2026-11-01', 60_000)]
     expect(estimateMileage(readings, '2026-11-01')?.estimate).toBe(60_000)
+  })
+})
+
+describe('estimateMileageOn', () => {
+  const readings = [r('2026-03-01', 53_000), r('2026-01-01', 50_000), r('2026-01-31', 51_500)]
+
+  it('is null without a reading on or before the date', () => {
+    expect(estimateMileageOn([], '2026-02-01')).toBeNull()
+    expect(estimateMileageOn(readings, '2025-12-31')).toBeNull()
+  })
+
+  it('uses the highest reading on the date', () => {
+    expect(estimateMileageOn([...readings, r('2026-01-31', 51_520)], '2026-01-31')).toBe(51_520)
+  })
+
+  it('follows a straight line between the nearest readings, rounded', () => {
+    expect(estimateMileageOn(readings, '2026-01-16')).toBe(50_750)
+    expect(estimateMileageOn(readings, '2026-02-10')).toBe(51_500 + Math.round((1_500 * 10) / 29))
+  })
+
+  it('projects past the last reading like the current mileage estimate', () => {
+    expect(estimateMileageOn(readings, '2026-04-01')).toBe(estimateMileage(readings, '2026-04-01')!.estimate)
+    expect(estimateMileageOn(readings, '2026-04-01')).toBeGreaterThan(53_000)
+  })
+
+  it('uses the latest reading when there is no rate', () => {
+    expect(estimateMileageOn([r('2026-01-01', 50_000)], '2026-04-01')).toBe(50_000)
+  })
+})
+
+describe('fillMissingMileage', () => {
+  it('marks estimates and leaves known and unknowable mileage alone', () => {
+    const records = [
+      { id: 1, date: '2026-01-16', odometer: 50_700 },
+      { id: 2, date: '2026-01-16', odometer: null },
+      { id: 3, date: '2025-01-01', odometer: null },
+    ]
+    expect(fillMissingMileage(records, [r('2026-01-01', 50_000), r('2026-01-31', 51_500)])).toEqual([
+      records[0],
+      { id: 2, date: '2026-01-16', odometer: 50_750, estimated: true },
+      records[2],
+    ])
   })
 })

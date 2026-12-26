@@ -49,23 +49,70 @@ export function daysBetween(fromIso: string, toIso: string): number {
 export interface LastDone {
   lastDoneDate: string | null
   lastDoneOdometer: number | null
+  /** `lastDoneOdometer` was estimated for a record saved without one. */
+  lastDoneOdometerEstimated: boolean
   /** Record that supplied `lastDoneDate`; null when the baseline did or it isn't set. */
   lastDoneRecordId: number | null
+  /** Newest record, when its mileage is unknown and the known miles are out of date. */
+  needsMileageRecordId: number | null
+}
+
+/** One confirmed service of an item. */
+export interface ServicePoint {
+  id: number
+  date: string
+  odometer: number | null
+  /** `odometer` is an estimate, not a reading. */
+  estimated?: boolean
+}
+
+/**
+ * "Last done" miles: the highest known value, preferring an actual one on a tie.
+ * A later record with unknown mileage makes older miles stale, so they are dropped.
+ */
+function resolveMiles(
+  baseline: { baselineDate: string | null; baselineOdometer: number | null },
+  records: ServicePoint[],
+): Pick<LastDone, 'lastDoneOdometer' | 'lastDoneOdometerEstimated' | 'needsMileageRecordId'> {
+  let miles = baseline.baselineOdometer
+  let estimated = false
+  let knownDate = miles === null ? null : baseline.baselineDate
+  let missing: ServicePoint | null = null
+  for (const record of records) {
+    if (record.odometer === null) {
+      if (!missing || record.date > missing.date || (record.date === missing.date && record.id > missing.id)) {
+        missing = record
+      }
+      continue
+    }
+    if (knownDate === null || record.date > knownDate) knownDate = record.date
+    if (miles === null || record.odometer > miles || (record.odometer === miles && !record.estimated)) {
+      miles = record.odometer
+      estimated = record.estimated ?? false
+    }
+  }
+  if (missing && (knownDate === null || missing.date > knownDate)) {
+    const newest = baseline.baselineDate === null || missing.date >= baseline.baselineDate
+    return {
+      lastDoneOdometer: null,
+      lastDoneOdometerEstimated: false,
+      needsMileageRecordId: newest ? missing.id : null,
+    }
+  }
+  return { lastDoneOdometer: miles, lastDoneOdometerEstimated: estimated, needsMileageRecordId: null }
 }
 
 /**
  * "Last done" from the one-time baseline and confirmed service records, per
- * dimension: the latest date and the highest odometer. A record without an
- * odometer advances only the date. Entry order doesn't matter. The record id
- * follows the date: a record wins a tie with the baseline, and the highest id
- * wins a tie between records.
+ * dimension: the latest date, and the miles from `resolveMiles`. Entry order
+ * doesn't matter. The record id follows the date: a record wins a tie with the
+ * baseline, and the highest id wins a tie between records.
  */
 export function resolveLastDone(
   baseline: { baselineDate: string | null; baselineOdometer: number | null },
-  records: { id: number; date: string; odometer: number | null }[],
+  records: ServicePoint[],
 ): LastDone {
   let lastDoneDate = baseline.baselineDate
-  let lastDoneOdometer = baseline.baselineOdometer
   let lastDoneRecordId: number | null = null
   for (const record of records) {
     if (lastDoneDate === null || record.date > lastDoneDate) {
@@ -74,11 +121,8 @@ export function resolveLastDone(
     } else if (record.date === lastDoneDate && (lastDoneRecordId === null || record.id > lastDoneRecordId)) {
       lastDoneRecordId = record.id
     }
-    if (record.odometer !== null && (lastDoneOdometer === null || record.odometer > lastDoneOdometer)) {
-      lastDoneOdometer = record.odometer
-    }
   }
-  return { lastDoneDate, lastDoneOdometer, lastDoneRecordId }
+  return { lastDoneDate, lastDoneRecordId, ...resolveMiles(baseline, records) }
 }
 
 export function computeDue(item: IntervalInput): DuePoint {

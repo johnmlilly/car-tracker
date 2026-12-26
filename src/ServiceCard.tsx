@@ -66,9 +66,10 @@ function Bar({ status, fraction, start, end }: { status: ItemStatus; fraction: n
   )
 }
 
-function endpoints(c: Countdown): [string, string] {
+function endpoints(c: Countdown, estimated: boolean): [string, string] {
+  const mark = estimated ? '~' : ''
   return c.kind === 'miles'
-    ? [c.from.toLocaleString('en-US'), c.to.toLocaleString('en-US')]
+    ? [mark + c.from.toLocaleString('en-US'), mark + c.to.toLocaleString('en-US')]
     : [formatDate(c.from), formatDate(c.to)]
 }
 
@@ -147,7 +148,7 @@ export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: Service
   const { item, countdown } = entry
   const hasBaseline = item.baselineDate !== null || item.baselineOdometer !== null
   const hasLastDone = item.lastDoneDate !== null || item.lastDoneOdometer !== null
-  const lastDone = formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at') ?? 'Not set'
+  const lastDone = formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at', item.lastDoneOdometerEstimated) ?? 'Not set'
   const label = statusLabel(item.status, hasLastDone)
 
   let middle: ReactNode
@@ -168,7 +169,7 @@ export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: Service
     )
   } else if (countdown) {
     const { value, unit } = describeCountdown(countdown)
-    const [start, end] = endpoints(countdown)
+    const [start, end] = endpoints(countdown, item.lastDoneOdometerEstimated)
     middle = (
       <>
         <Big status={item.status} value={value} unit={unit} />
@@ -182,7 +183,7 @@ export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: Service
         <Bar
           status="unknown"
           fraction={0}
-          start={hasLastDone ? 'Log odometer to track' : 'Set last done to track'}
+          start={item.needsMileageRecordId !== null ? '' : hasLastDone ? 'Log odometer to track' : 'Set last done to track'}
           end=""
         />
       </>
@@ -195,7 +196,23 @@ export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: Service
       name={item.serviceName}
       subtitle={formatInterval(item.intervalMiles, item.intervalMonths)}
       chip={label}
-      middle={middle}
+      middle={
+        <>
+          {middle}
+          {item.needsMileageRecordId !== null && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-2">
+              Last service has no mileage.
+              <Link
+                href={`/vehicles/${vehicleId}/services?record=${item.needsMileageRecordId}`}
+                aria-label={`Add mileage to the last ${item.serviceName} record`}
+                className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline"
+              >
+                Add mileage
+              </Link>
+            </p>
+          )}
+        </>
+      }
       footer={
         <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 text-[13px]">
@@ -214,7 +231,7 @@ export function ServiceCard({ entry, vehicleId, today, onEditLastDone }: Service
               )}
             </dd>
             <dt className="text-ink-3">Next due</dt>
-            <dd>{formatPoint(item.nextDueDate, item.nextDueMiles) ?? 'Unknown'}</dd>
+            <dd>{formatPoint(item.nextDueDate, item.nextDueMiles, 'or', item.lastDoneOdometerEstimated) ?? 'Unknown'}</dd>
           </dl>
           {hasBaseline ? (
             <Button

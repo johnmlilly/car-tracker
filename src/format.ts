@@ -7,14 +7,15 @@ export { formatDate, formatMiles }
 /**
  * Joins the known parts of a date/mileage point, e.g. "Oct 1, 2026 or 71,000 mi"
  * for a due point or "Oct 1, 2025 at 61,000 mi" for a past service. Null when
- * neither part is known.
+ * neither part is known. `estimated` marks the miles, e.g. "~61,000 mi".
  */
 export function formatPoint(
   date: string | null,
   miles: number | null,
   joiner: 'or' | 'at' = 'or',
+  estimated = false,
 ): string | null {
-  const parts = [date && formatDate(date), miles !== null ? formatMiles(miles) : null].filter(
+  const parts = [date && formatDate(date), miles !== null ? `${estimated ? '~' : ''}${formatMiles(miles)}` : null].filter(
     (p): p is string => Boolean(p),
   )
   return parts.length ? parts.join(` ${joiner} `) : null

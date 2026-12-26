@@ -1,5 +1,5 @@
 import type { MileageSummary } from './api'
-import { addMonths, daysBetween } from './schedule'
+import { addMonths, daysBetween, type ServicePoint } from './schedule'
 
 export const MIN_RATE_SPAN_DAYS = 14
 export const RATE_WINDOW_MONTHS = 12
@@ -43,4 +43,30 @@ export function estimateMileage(readings: Reading[], today: string): MileageSumm
     latest: { date: latest.date, odometer: latest.odometer },
     milesPerDay,
   }
+}
+
+/**
+ * Mileage on a past date: between two readings it follows a straight line, and after
+ * the last one it uses the driving rate. Null before the first reading, since
+ * guessing backward could hide a late service.
+ */
+export function estimateMileageOn(readings: Reading[], date: string): number | null {
+  const sorted = [...readings].sort(compareReadings)
+  const earlier = sorted.filter((r) => r.date <= date)
+  if (earlier.length === 0) return null
+  const before = earlier[earlier.length - 1]
+  const after = sorted[earlier.length]
+  if (before.date === date) return before.odometer
+  if (!after) return estimateMileage(earlier, date)!.estimate
+  const share = daysBetween(before.date, date) / daysBetween(before.date, after.date)
+  return before.odometer + Math.round((after.odometer - before.odometer) * share)
+}
+
+/** Fills in an estimate for records saved without an odometer, when there is one. */
+export function fillMissingMileage(records: ServicePoint[], readings: Reading[]): ServicePoint[] {
+  return records.map((record) => {
+    if (record.odometer !== null) return record
+    const odometer = estimateMileageOn(readings, record.date)
+    return odometer === null ? record : { ...record, odometer, estimated: true }
+  })
 }

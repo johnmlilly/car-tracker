@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { VehicleDetailResponse, VehiclesResponse } from '../../shared/api'
+import { todayInEastern } from '../../shared/schedule'
 import app from '../index'
 import { startPlatform } from '../test/platform'
 
@@ -92,6 +93,68 @@ describe('GET /api/vehicles/:id last done record', () => {
       lastDoneDate: '2024-12-01',
       lastDoneOdometer: 46000,
       lastDoneRecordId: older,
+    })
+  })
+})
+
+describe('GET /api/vehicles/:id records without an odometer', () => {
+  const daysAgo = (days: number) => todayInEastern(new Date(Date.now() - days * 86_400_000))
+
+  async function setup() {
+    const corolla = (await vehicles()).find((v) => v.name === '2019 Toyota Corolla')!
+    const tire = (await env.DB.prepare(`SELECT id FROM services WHERE name = 'Tire rotation'`).first<{ id: number }>())!
+    const post = async (path: string, body: unknown) => {
+      const res = await app.request(
+        `/api/vehicles/${corolla.id}/${path}`,
+        { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } },
+        env,
+      )
+      expect(res.status).toBe(201)
+    }
+    await env.DB.prepare(
+      `UPDATE schedule_items SET baseline_date = ?, baseline_odometer = 40000 WHERE vehicle_id = ? AND service_id = ?`,
+    ).bind(daysAgo(150), corolla.id, tire.id).run()
+    return {
+      logOdometer: (date: string, odometer: number) => post('odometer', { date, odometer }),
+      addRecord: (date: string) =>
+        post('service-records', { date, odometer: null, items: [{ description: 'Rotate tires', serviceId: tire.id }] }),
+      tireItem: async () => {
+        const res = await app.request(`/api/vehicles/${corolla.id}`, {}, env)
+        return ((await res.json()) as VehicleDetailResponse).items.find((i) => i.serviceName === 'Tire rotation')!
+      },
+    }
+  }
+
+  it('counts miles from the estimate on the service date without storing it', async () => {
+    const { logOdometer, addRecord, tireItem } = await setup()
+    await logOdometer(daysAgo(100), 41000)
+    await logOdometer(daysAgo(0), 46000)
+    expect(await tireItem()).toMatchObject({ nextDueMiles: 45000, status: 'overdue' })
+
+    await addRecord(daysAgo(50))
+    expect(await tireItem()).toMatchObject({
+      lastDoneOdometer: 43500,
+      lastDoneOdometerEstimated: true,
+      needsMileageRecordId: null,
+      nextDueMiles: 48500,
+      status: 'ok',
+    })
+    const { results } = await env.DB.prepare('SELECT odometer FROM odometer_logs ORDER BY odometer').all()
+    expect(results).toEqual([{ odometer: 41000 }, { odometer: 46000 }])
+    expect(await env.DB.prepare('SELECT odometer FROM service_records').first()).toEqual({ odometer: null })
+  })
+
+  it('drops outdated miles and names the record when no estimate is possible', async () => {
+    const { logOdometer, addRecord, tireItem } = await setup()
+    await logOdometer(daysAgo(0), 46000)
+    await addRecord(daysAgo(50))
+    const record = (await env.DB.prepare('SELECT id FROM service_records').first<{ id: number }>())!
+    expect(await tireItem()).toMatchObject({
+      lastDoneOdometer: null,
+      lastDoneOdometerEstimated: false,
+      needsMileageRecordId: record.id,
+      nextDueMiles: null,
+      status: 'ok',
     })
   })
 })
