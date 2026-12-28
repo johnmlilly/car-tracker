@@ -87,6 +87,8 @@ Package manager: npm (`package-lock.json`).
 
 - Dev server: `npm run dev` (Vite with the Worker and local D1, http://localhost:5173)
 - Build: `npm run build` (runs `tsc -b` typecheck, then builds the client and Worker into `dist/`)
+- Build the Obsidian plugin: `npm run build:obsidian` (typechecks, then writes
+  `obsidian-plugin/dist/`; see `obsidian-plugin/README.md` to install it)
 - Preview built app: `npm run preview`
 - Lint: `npm run lint` (ESLint)
 - Test: `npm test` (Vitest, runs once; fails if no tests are found). Includes
