@@ -127,7 +127,8 @@ object then row on create, row then object on delete; D1/R2 route tests use
 **Found:** 2026-11-13 by /audit independent (scope: current; lens: quality)
 **Why it matters:** This delta adds `compilerOptions.baseUrl: "."` (plus `paths`) to the solution-style root `tsconfig.json` so the shadcn CLI can find the `@/` alias. TypeScript 6 deprecates `baseUrl`: `npx tsc -p tsconfig.json --noEmit` fails with TS5101 ("Option 'baseUrl' is deprecated..."). `npm run build` (`tsc -b`) does not surface it, but editors load the root config for files outside the referenced projects and report the error, and a later `shadcn add` or TS 7 upgrade inherits a broken option.
 **Suggested fix:** Delete the `"baseUrl": "."` line and keep `"paths": { "@/*": ["./src/*"] }` (paths resolve relative to the config file without `baseUrl` since TS 4.1). No current requirement is lost; `tsconfig.app.json` already carries the alias the build uses.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-28 at cdbbfe4: still open. This delta adds a project
+reference to the same file, and `npx tsc -p tsconfig.json --noEmit` still fails with TS5101.
 
 ### F-13 [P3] open - Past-line migration links accessory lines that a user cannot unlink
 
@@ -278,4 +279,33 @@ migration test checks only relabeled lines. Removing `safety inspection` from th
 inspection again. The stored keywords are correct today.
 **Suggested fix:** In `worker/db/migrations.d1.test.ts`, load `services` from the migrated
 database and assert that `matchService` returns State inspection for one line of each wording.
+**Resolution:**
+
+### F-26 [P3] open - Clicking a car name after its note is renamed or deleted creates an empty note
+
+**File:** obsidian-plugin/src/main.ts:68
+**Found:** 2026-12-28 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `noteOpener` checks that the note exists only when the block is drawn. The
+click handler it returns calls `openLinkText` without checking again. Reproduced with the built
+`main.js` and a stubbed Obsidian API: draw the table, make the note lookup return nothing, then
+click the car name, and `openLinkText` is still called with the missing name. The spec says
+Obsidian creates a note that doesn't exist, so a dashboard left open while the car's note is
+renamed or deleted can add an empty note to the vault. No existing data changes. The real
+Obsidian result was not run.
+**Suggested fix:** Repeat the `getFirstLinkpathDest` check inside the click handler, and open the
+car's app page when it finds nothing.
+**Resolution:**
+
+### F-27 [P3] open - A slow connection test can overwrite a newer result in settings
+
+**File:** obsidian-plugin/src/settings.ts:72
+**Found:** 2026-12-28 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `connect` runs when settings open and on every Test press, and writes its
+result with no check that it is still the latest. Changing a setting makes a new client, so the
+old request keeps running. With a wrong address that never answers, fix the URL and press Test:
+it shows "Connected" and the note fields, then up to 20 seconds later the first request times
+out, changes the text to "Can't reach car-tracker.", and removes the note fields. Pressing Test
+again recovers, and saved settings are unaffected. Found by reading, not run.
+**Suggested fix:** After the `await` in `connect`, return early when the plugin's current client
+is no longer the one that made the request.
 **Resolution:**
