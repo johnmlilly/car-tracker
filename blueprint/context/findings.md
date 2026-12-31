@@ -50,7 +50,7 @@ with a service that has no schedule item and checks `attention.overdue`.
 Re-examined 2026-12-23 at ae960b7: still open. Removing `...merged.dueItems` still passes the
 `worker` and `shared` tests.
 
-### F-03 [P3] fixed - Receipt delete reports failure after the row is already gone when R2 delete fails
+### F-03 [P3] closed - Receipt delete reports failure after the row is already gone when R2 delete fails
 
 **File:** worker/routes/receipts.ts:131
 **Found:** 2026-11-10 by /audit independent (scope: current; lens: quality)
@@ -67,6 +67,10 @@ then return 204.
 now at `worker/routes/receipts.ts:319`. This delta does not touch it.
 Repaired 2026-12-31 in feature 21: the file delete is caught and logged, and the route returns 204.
 Covered by a D1 route test with a failing R2 delete.
+Closed 2026-12-31 at edff4e9 by /audit independent: the catch is at
+`worker/routes/receipts.ts:347`, after the row delete, so a file error is logged and the
+response stays 204. Removing the catch makes the new route test fail. No new defect found
+in the repair.
 
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 
@@ -83,7 +87,9 @@ without assistive-technology evidence.
 **Suggested fix:** After reading the flag, clear it with
 `history.replaceState(null, '')`. Render the status region empty and set the
 message in an effect after mount, so the region already exists when the text arrives.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-31 at edff4e9: still open, with a smaller reach. The success
+message is gone because a successful read now opens review. The "couldn't be read" message at
+`src/ReceiptsPage.tsx:166` still reads the history entry at mount.
 
 ### F-05 [P3] open - Upload rollback path and cache header have no test
 
@@ -313,3 +319,46 @@ again recovers, and saved settings are unaffected. Found by reading, not run.
 **Suggested fix:** After the `await` in `connect`, return early when the plugin's current client
 is no longer the one that made the request.
 **Resolution:**
+
+### F-28 [P2] fixed - Confirm can save to the other vehicle after a vehicle change loses its response
+
+**File:** src/ReceiptReviewPage.tsx:158
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Any failed `PUT /vehicle` is treated as not applied: the picker goes back to
+the old vehicle and Confirm is enabled. If the server saved the change but the response was
+lost, the receipt already belongs to the new vehicle, and confirm uses the stored vehicle
+without checking which one the screen showed. Reproduced in the app at 390px and 1280px by
+dropping the response: the picker shows the Corolla with "Couldn't change the vehicle. Try
+again.", Confirm succeeds, the page opens the Corolla's services, and the record is on the
+Odyssey. An odometer reading and closed Minder items would go to the wrong vehicle too. The
+same follows from the code when another tab changed the vehicle. It needs a dropped connection at the wrong
+moment, and deleting the record and entering it again recovers it.
+**Suggested fix:** Send the displayed vehicle id with Confirm and answer 409 when it differs from
+the receipt's vehicle (check it in the confirm route at `worker/routes/receipts.ts:272`), with a
+D1 test. Choosing the vehicle again already repairs the state, since the same vehicle is accepted.
+**Resolution:** Repaired 2026-12-31 in feature 21, step 5: Confirm now sends the vehicle shown, and the server answers 409 when it differs. D1 test added.
+
+### F-29 [P3] fixed - An odometer error from the old vehicle stays after changing vehicle
+
+**File:** src/ReceiptReviewPage.tsx:268
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The odometer conflict message comes from the vehicle's own readings.
+Reproduced at 390px and 1280px: confirm an Odyssey receipt with 10 miles, get "Lower than
+50,000 mi logged on Dec 1, 2026.", then pick the Corolla. The message and the invalid mark stay,
+although the Corolla has no such reading. A wrong vehicle is a likely cause of that error, so
+the fix looks like it did not work. Confirm is not blocked and the next submit clears it.
+**Suggested fix:** Clear the odometer field error when `vehicleId` changes in `ServiceForm`,
+keeping the typed values.
+**Resolution:** Repaired 2026-12-31 in feature 21, step 5: A vehicle change clears the odometer and Minder code errors.
+
+### F-30 [P3] fixed - Review warnings may not be announced when they first appear
+
+**File:** src/ReceiptReviewPage.tsx:189
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The `role="status"` region uses `empty:hidden`, so it is `display: none`
+until a warning exists (seen in the browser). Screen readers often skip a live region that
+becomes visible together with its text. The warnings are still readable in page order above
+Confirm. Not checked with a screen reader.
+**Suggested fix:** Keep the region displayed while empty, for example by moving the spacing onto
+the warning boxes, then check with VoiceOver.
+**Resolution:** Repaired 2026-12-31 in feature 21, step 5: The status region stays rendered while empty. Not checked with a screen reader.

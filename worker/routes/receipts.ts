@@ -33,6 +33,7 @@ const ALREADY_READ = 'This receipt has already been read.'
 const READ_FAILED = "Couldn't read this receipt. Try again."
 const NOT_CONFIRMABLE = "This receipt isn't ready to confirm."
 const VEHICLE_LOCKED = 'Only receipts in review can change vehicle.'
+const VEHICLE_CHANGED = "This receipt's vehicle changed."
 const CODE_MESSAGE = 'Enter a code like A or B12.'
 
 /** Code of the newest Minder log for the vehicle that still has an open due item. */
@@ -272,6 +273,10 @@ receiptRoutes.post('/receipts/:id/confirm', async (c) => {
   const vehicleId = receipt.vehicleId
 
   const body: unknown = await c.req.json().catch(() => undefined)
+  const shown = parseReceiptVehicleInput(body)
+  if (!shown.ok || shown.value.vehicleId !== vehicleId) {
+    return c.json<ErrorResponse>({ error: { message: VEHICLE_CHANGED } }, 409)
+  }
   const parsed = parseServiceRecordInput(body, todayInEastern(new Date()))
   const fields = parsed.ok ? {} : { ...parsed.fields }
   const rawCode =

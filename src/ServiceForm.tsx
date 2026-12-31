@@ -111,6 +111,12 @@ export function ServiceForm<T = unknown>({
       : [newLine()],
   )
   const [fieldErrors, setFieldErrors] = useState<Fields>({})
+  // These two errors can come from the previous vehicle's readings and codes.
+  const [errorsVehicle, setErrorsVehicle] = useState(vehicleId)
+  if (errorsVehicle !== vehicleId) {
+    setErrorsVehicle(vehicleId)
+    setFieldErrors((f) => ({ ...f, odometer: undefined, minderCode: undefined }))
+  }
   const [formError, setFormError] = useState<ReactNode>(null)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)

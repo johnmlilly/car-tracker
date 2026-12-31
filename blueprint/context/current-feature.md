@@ -50,6 +50,10 @@ the review checkpoint.
   Done when the browser shows edits kept after a vehicle change, both warnings appearing
   and clearing as values change, Confirm working with warnings showing, and delete
   returning to the receipts list, at phone and desktop widths.
+- [x] **5. Review repairs.** Confirm sends the vehicle shown and gets 409 when the receipt
+  has another one (F-28). A vehicle change clears odometer and Minder code errors (F-29).
+  The warnings region stays rendered while empty (F-30). Done when a D1 test covers the
+  mismatch and the browser shows a lost vehicle-change response can't save to the wrong car.
 
 ## Files / areas
 
@@ -89,6 +93,9 @@ Checks, using the values in the form as typed:
   of them is invalid. Blank line amounts count as zero.
 - Duplicate: same vehicle, date, and total in cents. Silent when the total is blank or
   invalid. The newest match is linked and opens in a new tab, so edits are kept.
+
+`POST /api/receipts/:id/confirm` also requires `vehicleId`, the vehicle shown at review.
+409 `This receipt's vehicle changed.` when it is missing or isn't the receipt's vehicle.
 
 Changing the vehicle resets only the Minder code choice, because the open code belongs to
 the vehicle. Confirm waits while a vehicle change is being saved, and the picker is

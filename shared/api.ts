@@ -249,5 +249,7 @@ export interface ReceiptVehicleInput {
 }
 
 export interface ReceiptConfirmInput extends ServiceRecordInput {
+  /** The vehicle shown at review; must still be the receipt's vehicle. */
+  vehicleId: number
   minderCode: string | null
 }

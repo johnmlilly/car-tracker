@@ -186,7 +186,7 @@ function ReviewWarnings({ receipt, values }: { receipt: ReceiptDetail; values: N
   const duplicate = findDuplicate(values.date, values.total, receipt.existingRecords)
   const box = 'rounded-md border border-soon-bar bg-soon-soft p-3 text-sm'
   return (
-    <div role="status" className="grid gap-2 empty:hidden">
+    <div role="status" className="grid gap-2 empty:-mt-4">
       {mismatch && (
         <p className={box}>
           Line items add up to {formatCents(mismatch.lineSumCents)}, but the total is{' '}
@@ -283,7 +283,10 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
           submitUrl={`/api/receipts/${receipt.id}/confirm`}
           submitLabel="Confirm service"
           resetOnSave={false}
-          extraBody={{ minderCode: isMinder && minderCode.trim() !== '' ? minderCode.trim() : null }}
+          extraBody={{
+            vehicleId: vehicle.id,
+            minderCode: isMinder && minderCode.trim() !== '' ? minderCode.trim() : null,
+          }}
           validateExtra={() =>
             isMinder && mismatch && minderCode.trim() === '' ? { minderCode: CHOOSE_CODE } : {}
           }
@@ -303,7 +306,8 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
           onSavingChange={setSaving}
           conflictMessage={
             <>
-              This receipt was already confirmed or isn&apos;t ready.{' '}
+              This receipt was already confirmed, or its vehicle changed. Pick the vehicle again, or
+              go back to the list.{' '}
               <Link href="/receipts" className="font-semibold text-brand-text hover:underline">
                 Back to receipts
               </Link>
