@@ -1,0 +1,39 @@
+name: Dependencies
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1' # weekly, Mondays 9am UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Blocks a pull request only when it adds a dependency with a known
+  # high or critical vulnerability. Existing advisories don't block.
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+
+  # Weekly audit of runtime dependencies. High or critical issues fail.
+  audit:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run audit

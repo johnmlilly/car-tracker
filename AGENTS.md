@@ -101,9 +101,12 @@ Package manager: npm (`package-lock.json`).
 - Regenerate Worker types after editing `wrangler.jsonc`: `npm run cf-typegen`
 - Deploy: `npm run deploy`
 
+- Verify: `npm run verify` (lint, tests, build and Obsidian plugin build, the
+  same as CI)
+- Audit runtime dependencies: `npm run audit`
+
 Tests are a gate for logic-bearing steps (see `coding-standards.md`). No
-standalone typecheck or Verify command exists; `npm run build` includes the
-typecheck.
+standalone typecheck command exists; `npm run build` includes the typecheck.
 
 ### First deploy (manual)
 
