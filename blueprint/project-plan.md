@@ -135,12 +135,12 @@ codes on top of its intervals.
 
 - Email via **Resend**, sent from a `johnlilly.dev` address (for example
   `reminders@johnlilly.dev`).
-- **Weekly digest**, Monday 8:00 am **Eastern**, sent **only when** something is
-  soon or overdue.
+- **Weekly digest**, Monday 8:00 am **Eastern**, listing everything soon or overdue.
+  Sent **only when** something is overdue or newly due soon, so an item that is only
+  due soon triggers one email.
 - **Overdue alert**: when an item newly becomes overdue, one email the next
   morning rather than waiting for Monday.
 - The digest and overdue alert cover service items, registration, and inspection.
-- **Odometer nudge** in the digest when the latest reading is over 30 days old.
 
 ### Explicit non-goals (MVP)
 
@@ -181,7 +181,7 @@ codes on top of its intervals.
   JSON
 - Renewals: per vehicle and type (registration, inspection), each
   expiration date with optional cost and file
-- Reminder send state: enough to avoid duplicate overdue alerts
+- Reminder send state: enough to avoid repeating due soon and overdue emails
 
 > TODO: exact Corolla intervals and Odyssey Minder sub-item meanings come from the
 > owner's manuals and are verified by hand when feature 1 is built.

@@ -1,8 +1,8 @@
-import type { ItemStatus, MileageSummary, RenewalKind, Vehicle } from '../shared/api'
-import { formatDate, formatMiles } from '../shared/format'
+import type { ItemStatus, MileageSummary, Vehicle } from '../shared/api'
+import { formatDate, formatExpiration, formatMiles, RENEWAL_LABELS } from '../shared/format'
 import { addMonths, daysBetween } from '../shared/schedule'
 
-export { formatDate, formatMiles }
+export { formatDate, formatExpiration, formatMiles, RENEWAL_LABELS }
 
 /**
  * Joins the known parts of a date/mileage point, e.g. "Oct 1, 2026 or 71,000 mi"
@@ -91,20 +91,6 @@ export function statusLabel(status: ItemStatus, hasLastDone: boolean): string {
     case 'unknown':
       return hasLastDone ? 'Needs mileage' : 'Not set'
   }
-}
-
-export const RENEWAL_LABELS: Record<RenewalKind, string> = {
-  registration: 'Registration',
-  inspection: 'Inspection',
-}
-
-const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-
-/** An expiration as it appears on the sticker: month and year for inspection, else the full date. */
-export function formatExpiration(kind: RenewalKind, expiresOn: string): string {
-  return kind === 'inspection'
-    ? MONTH_FORMAT.format(new Date(`${expiresOn}T00:00:00Z`))
-    : formatDate(expiresOn)
 }
 
 export const SCHEDULE_LABELS: Record<Vehicle['scheduleModel'], string> = {
