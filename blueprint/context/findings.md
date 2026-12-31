@@ -337,8 +337,12 @@ moment, and deleting the record and entering it again recovers it.
 the receipt's vehicle (check it in the confirm route at `worker/routes/receipts.ts:272`), with a
 D1 test. Choosing the vehicle again already repairs the state, since the same vehicle is accepted.
 **Resolution:** Repaired 2026-12-31 in feature 21, step 5: Confirm now sends the vehicle shown, and the server answers 409 when it differs. D1 test added.
+Re-examined 2026-12-31 at db0f05f by /audit independent: the original defect is gone. With the
+response dropped at 390px and 1280px, Confirm gets 409 and no record is written. Removing the
+check at `worker/routes/receipts.ts:277` makes the new D1 test fail. Left at `fixed`, not closed,
+because the repair's new conflict message can mislead (F-31). Closing F-31 allows closing this.
 
-### F-29 [P3] fixed - An odometer error from the old vehicle stays after changing vehicle
+### F-29 [P3] closed - An odometer error from the old vehicle stays after changing vehicle
 
 **File:** src/ReceiptReviewPage.tsx:268
 **Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
@@ -350,8 +354,11 @@ the fix looks like it did not work. Confirm is not blocked and the next submit c
 **Suggested fix:** Clear the odometer field error when `vehicleId` changes in `ServiceForm`,
 keeping the typed values.
 **Resolution:** Repaired 2026-12-31 in feature 21, step 5: A vehicle change clears the odometer and Minder code errors.
+Closed 2026-12-31 at db0f05f by /audit independent: at 390px and 1280px the odometer message
+disappears when the vehicle changes, and the typed values stay. The next submit checks the field
+again, so clearing hides nothing. No new defect found in the repair.
 
-### F-30 [P3] fixed - Review warnings may not be announced when they first appear
+### F-30 [P3] closed - Review warnings may not be announced when they first appear
 
 **File:** src/ReceiptReviewPage.tsx:189
 **Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
@@ -362,3 +369,22 @@ Confirm. Not checked with a screen reader.
 **Suggested fix:** Keep the region displayed while empty, for example by moving the spacing onto
 the warning boxes, then check with VoiceOver.
 **Resolution:** Repaired 2026-12-31 in feature 21, step 5: The status region stays rendered while empty. Not checked with a screen reader.
+Closed 2026-12-31 at db0f05f by /audit independent: with no warnings, the empty region at
+`src/ReceiptReviewPage.tsx:189` computes to `display: grid` at 390px and 1280px, and warnings
+fill and clear inside it. No layout defect found. Still not checked with a screen reader.
+
+### F-31 [P3] open - The vehicle conflict message can't be followed as written and stays after it is
+
+**File:** src/ReceiptReviewPage.tsx:307
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** When the receipt's vehicle differs from the one shown, Confirm now says "Pick
+the vehicle again". If the vehicle shown is the right one, picking it again does nothing, because
+a select sends no change event for the value it already has. Reproduced at 390px and 1280px: the
+page shows the Corolla, the receipt is on the Odyssey, and picking the Corolla sends no request.
+Each Confirm would get the same 409. Picking the other vehicle and then the right one works,
+but the message stays on screen after both changes succeed, until the next Confirm. It takes a lost
+response or a change in another tab. Nothing is saved wrong and no typing is lost.
+**Suggested fix:** Clear `formError` where `ServiceForm` already clears errors on a vehicle change
+(`src/ServiceForm.tsx:116`). For the message, say to pick the other vehicle and then the right one,
+or add a button that sends the shown vehicle again.
+**Resolution:**
