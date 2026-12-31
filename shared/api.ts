@@ -230,6 +230,10 @@ export interface ReceiptDetail extends ReceiptView {
   scheduleModel: ScheduleModel | null
   /** Services to pick from at review, by name. */
   services: { id: number; name: string }[]
+  /** Vehicles the receipt can be moved to while in review. */
+  vehicles: { id: number; name: string }[]
+  /** The vehicle's records that have a total, newest first, for the duplicate check. */
+  existingRecords: { id: number; date: string; totalCents: number }[]
   /** Newest logged Minder code with an open item; null for interval vehicles. */
   openMinderCode: string | null
   /** Null until the receipt has been read. */
@@ -240,6 +244,12 @@ export interface ReceiptDetail extends ReceiptView {
     | null
 }
 
+export interface ReceiptVehicleInput {
+  vehicleId: number
+}
+
 export interface ReceiptConfirmInput extends ServiceRecordInput {
+  /** The vehicle shown at review; must still be the receipt's vehicle. */
+  vehicleId: number
   minderCode: string | null
 }

@@ -1,4 +1,4 @@
-import { MAX_RECEIPT_BYTES, type ReceiptContentType } from '../shared/api'
+import { MAX_RECEIPT_BYTES, type ReceiptContentType, type ReceiptVehicleInput } from '../shared/api'
 import { parseId } from './http'
 
 export const FILE_MESSAGES = {
@@ -82,4 +82,15 @@ export async function parseReceiptUpload(
 
   if (vehicleId === null || 'error' in upload) return { ok: false, fields }
   return { ok: true, value: { vehicleId, ...upload } }
+}
+
+/** Validates the body of a vehicle change. */
+export function parseReceiptVehicleInput(
+  body: unknown,
+): { ok: true; value: ReceiptVehicleInput } | { ok: false; fields: Record<string, string> } {
+  const vehicleId =
+    typeof body === 'object' && body !== null ? (body as { vehicleId?: unknown }).vehicleId : null
+  return typeof vehicleId === 'number' && Number.isSafeInteger(vehicleId) && vehicleId > 0
+    ? { ok: true, value: { vehicleId } }
+    : { ok: false, fields: { vehicleId: VEHICLE_MESSAGE } }
 }

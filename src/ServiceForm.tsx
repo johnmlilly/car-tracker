@@ -27,6 +27,13 @@ export interface ServiceFormValues {
   lines: { serviceId: string; description: string; amount: string }[]
 }
 
+/** Current values, as typed. */
+export interface NoticeValues {
+  date: string
+  total: string
+  amounts: string[]
+}
+
 export interface ExtraFieldHelpers {
   fieldErrors: Fields
   /** Element id for a field's error message (use it for the message and aria-describedby). */
@@ -53,6 +60,10 @@ interface ServiceFormProps<T> {
   validateExtra?: () => Fields
   /** Extra fields rendered after the line items. */
   renderExtra?: (helpers: ExtraFieldHelpers) => ReactNode
+  /** Non-blocking notices shown above the actions. */
+  renderNotices?: (values: NoticeValues) => ReactNode
+  /** Holds submit while something the save depends on is still changing. */
+  submitDisabled?: boolean
   /** Shown in place of the generic error when the server answers 409. */
   conflictMessage?: ReactNode
   /** Clear the form and show "Service saved." after saving (manual entry). */
@@ -82,6 +93,8 @@ export function ServiceForm<T = unknown>({
   extraBody,
   validateExtra,
   renderExtra,
+  renderNotices,
+  submitDisabled = false,
   conflictMessage,
   resetOnSave = true,
   onSavingChange,
@@ -98,6 +111,12 @@ export function ServiceForm<T = unknown>({
       : [newLine()],
   )
   const [fieldErrors, setFieldErrors] = useState<Fields>({})
+  // These two errors can come from the previous vehicle's readings and codes.
+  const [errorsVehicle, setErrorsVehicle] = useState(vehicleId)
+  if (errorsVehicle !== vehicleId) {
+    setErrorsVehicle(vehicleId)
+    setFieldErrors((f) => ({ ...f, odometer: undefined, minderCode: undefined }))
+  }
   const [formError, setFormError] = useState<ReactNode>(null)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -182,6 +201,7 @@ export function ServiceForm<T = unknown>({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (submitDisabled) return
     setSaved(false)
     const errors: Fields = {}
     // Date and number inputs report '' for partial or unparseable entries, so
@@ -421,20 +441,22 @@ export function ServiceForm<T = unknown>({
 
       {renderExtra?.({ fieldErrors, errorId, clearError: (key) => edited(key) })}
 
+      {renderNotices?.({ date, total, amounts: lines.map((line) => line.amount) })}
+
       <FieldError message={formError} />
       {onCancel ? (
         <FormActions>
           <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving || submitDisabled}>
             <Check aria-hidden />
             {saving ? 'Saving...' : submitLabel}
           </Button>
         </FormActions>
       ) : (
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving || submitDisabled}>
             <Check aria-hidden />
             {saving ? 'Saving...' : submitLabel}
           </Button>

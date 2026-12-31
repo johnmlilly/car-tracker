@@ -71,7 +71,13 @@ async function recordsFor(receiptId: number) {
   return results
 }
 
-const confirm = (id: number | string, body: unknown) => postJson(`/api/receipts/${id}/confirm`, body)
+/** Confirms as the review page does, sending the receipt's own vehicle unless `body` names one. */
+async function confirm(id: number | string, body: object) {
+  const row = await env.DB.prepare('SELECT vehicle_id AS vehicleId FROM receipts WHERE id = ?')
+    .bind(id)
+    .first<{ vehicleId: number | null }>()
+  return postJson(`/api/receipts/${id}/confirm`, { vehicleId: row?.vehicleId, ...body })
+}
 
 describe('receipt confirm against D1', () => {
   it('writes one receipt-linked record that closes covered Minder items', async () => {
@@ -188,6 +194,17 @@ describe('receipt confirm against D1', () => {
     expect(res.status).toBe(409)
   })
 
+  it('refuses to save to a vehicle other than the one shown', async () => {
+    const id = await reviewReceipt(await vehicleId('2024 Honda Odyssey'))
+    const items = [{ description: 'Oil', serviceId: null }]
+    for (const shown of [await vehicleId('2019 Toyota Corolla'), undefined]) {
+      const res = await confirm(id, { vehicleId: shown, date: today, minderCode: null, items })
+      expect(res.status).toBe(409)
+    }
+    expect(await recordsFor(id)).toEqual([])
+    expect(await receiptStatus(id)).toBe('review')
+  })
+
   it('refuses a receipt with no vehicle', async () => {
     const id = await reviewReceipt(null)
     const res = await confirm(id, { date: today, minderCode: null, items: [{ description: 'Oil', serviceId: null }] })
@@ -270,5 +287,79 @@ describe('receipt confirm against D1', () => {
     const corollaReceipt = await reviewReceipt(corolla)
     const corollaDetail = (await (await app.request(`/api/receipts/${corollaReceipt}`, {}, env)).json()) as ReceiptDetail
     expect(corollaDetail).toMatchObject({ scheduleModel: 'interval', openMinderCode: null })
+  })
+})
+
+describe('receipt vehicle change against D1', () => {
+  const change = (id: number | string, body: unknown) =>
+    app.request(
+      `/api/receipts/${id}/vehicle`,
+      { method: 'PUT', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } },
+      env,
+    )
+  const receiptVehicle = async (id: number) =>
+    (await env.DB.prepare('SELECT vehicle_id AS v FROM receipts WHERE id = ?').bind(id).first<{ v: number }>())?.v
+
+  it('returns the detail for the new vehicle, and confirm writes to it', async () => {
+    const odyssey = await vehicleId('2024 Honda Odyssey')
+    const corolla = await vehicleId('2019 Toyota Corolla')
+    expect((await postJson(`/api/vehicles/${odyssey}/minder`, { code: 'A1' })).status).toBe(201)
+    const items = [{ description: 'Oil', serviceId: null }]
+    for (const [vehicle, totalCents, date] of [
+      [odyssey, 12_500, today],
+      [odyssey, 900, '2026-01-05'],
+      [odyssey, null, today],
+      [corolla, 700, today],
+    ] as const) {
+      const saved = await postJson(`/api/vehicles/${vehicle}/service-records`, { date, totalCents, items })
+      expect(saved.status).toBe(201)
+    }
+    const id = await reviewReceipt(corolla)
+    const before = (await (await app.request(`/api/receipts/${id}`, {}, env)).json()) as ReceiptDetail
+    expect(before.existingRecords.map((r) => r.totalCents)).toEqual([700])
+    expect(before.vehicles.map((v) => v.id).sort()).toEqual([odyssey, corolla].sort())
+
+    const res = await change(id, { vehicleId: odyssey })
+    expect(res.status).toBe(200)
+    const after = (await res.json()) as ReceiptDetail
+    expect(after).toMatchObject({
+      status: 'review',
+      vehicle: { id: odyssey, name: '2024 Honda Odyssey' },
+      scheduleModel: 'minder',
+      openMinderCode: 'A1',
+      extraction: before.extraction,
+    })
+    expect(after.existingRecords).toEqual([
+      { id: expect.any(Number), date: today, totalCents: 12_500 },
+      { id: expect.any(Number), date: '2026-01-05', totalCents: 900 },
+    ])
+
+    expect((await confirm(id, { date: today, minderCode: null, items })).status).toBe(201)
+    expect(await recordsFor(id)).toMatchObject([{ vehicleId: odyssey }])
+  })
+
+  it.each(['pending', 'confirmed'])('refuses a %s receipt', async (status) => {
+    const corolla = await vehicleId('2019 Toyota Corolla')
+    const id = await reviewReceipt(corolla, status)
+    const res = await change(id, { vehicleId: await vehicleId('2024 Honda Odyssey') })
+    expect(res.status).toBe(409)
+    expect(await receiptVehicle(id)).toBe(corolla)
+  })
+
+  it.each([undefined, null, {}, { vehicleId: '1' }, { vehicleId: 1.5 }, { vehicleId: 999 }])(
+    'rejects body %j',
+    async (body) => {
+      const corolla = await vehicleId('2019 Toyota Corolla')
+      const id = await reviewReceipt(corolla)
+      const res = await change(id, body)
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({ error: { fields: { vehicleId: 'Choose a vehicle.' } } })
+      expect(await receiptVehicle(id)).toBe(corolla)
+    },
+  )
+
+  it('returns 404 for a missing receipt', async () => {
+    expect((await change(999, { vehicleId: 1 })).status).toBe(404)
+    expect((await change('abc', { vehicleId: 1 })).status).toBe(404)
   })
 })

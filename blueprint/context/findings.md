@@ -50,22 +50,6 @@ with a service that has no schedule item and checks `attention.overdue`.
 Re-examined 2026-12-23 at ae960b7: still open. Removing `...merged.dueItems` still passes the
 `worker` and `shared` tests.
 
-### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
-
-**File:** worker/routes/receipts.ts:131
-**Found:** 2026-11-10 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The delete route removes the D1 row first (correct order),
-then awaits `RECEIPTS.delete` without a catch. If R2 throws, `app.onError`
-returns 500 even though the receipt is deleted. `ConfirmDelete` shows "Couldn't
-delete. Try again.", and the retry gets 404, which shows the same error, so the
-row stays on screen until a reload. The spec itself calls the leftover object
-harmless, so the object delete should not decide the response.
-**Suggested fix:** Make the object delete best-effort, as upload cleanup already
-does: `await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => console.error(err))`,
-then return 204.
-**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The uncaught delete is
-now at `worker/routes/receipts.ts:319`. This delta does not touch it.
-
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 
 **File:** src/ReceiptsPage.tsx:46
@@ -81,7 +65,9 @@ without assistive-technology evidence.
 **Suggested fix:** After reading the flag, clear it with
 `history.replaceState(null, '')`. Render the status region empty and set the
 message in an effect after mount, so the region already exists when the text arrives.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-31 at edff4e9: still open, with a smaller reach. The success
+message is gone because a successful read now opens review. The "couldn't be read" message at
+`src/ReceiptsPage.tsx:166` still reads the history entry at mount.
 
 ### F-05 [P3] open - Upload rollback path and cache header have no test
 
@@ -310,4 +296,42 @@ out, changes the text to "Can't reach car-tracker.", and removes the note fields
 again recovers, and saved settings are unaffected. Found by reading, not run.
 **Suggested fix:** After the `await` in `connect`, return early when the plugin's current client
 is no longer the one that made the request.
+**Resolution:**
+
+### F-28 [P2] fixed - Confirm can save to the other vehicle after a vehicle change loses its response
+
+**File:** src/ReceiptReviewPage.tsx:158
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Any failed `PUT /vehicle` is treated as not applied: the picker goes back to
+the old vehicle and Confirm is enabled. If the server saved the change but the response was
+lost, the receipt already belongs to the new vehicle, and confirm uses the stored vehicle
+without checking which one the screen showed. Reproduced in the app at 390px and 1280px by
+dropping the response: the picker shows the Corolla with "Couldn't change the vehicle. Try
+again.", Confirm succeeds, the page opens the Corolla's services, and the record is on the
+Odyssey. An odometer reading and closed Minder items would go to the wrong vehicle too. The
+same follows from the code when another tab changed the vehicle. It needs a dropped connection at the wrong
+moment, and deleting the record and entering it again recovers it.
+**Suggested fix:** Send the displayed vehicle id with Confirm and answer 409 when it differs from
+the receipt's vehicle (check it in the confirm route at `worker/routes/receipts.ts:272`), with a
+D1 test. Choosing the vehicle again already repairs the state, since the same vehicle is accepted.
+**Resolution:** Repaired 2026-12-31 in feature 21, step 5: Confirm now sends the vehicle shown, and the server answers 409 when it differs. D1 test added.
+Re-examined 2026-12-31 at db0f05f by /audit independent: the original defect is gone. With the
+response dropped at 390px and 1280px, Confirm gets 409 and no record is written. Removing the
+check at `worker/routes/receipts.ts:277` makes the new D1 test fail. Left at `fixed`, not closed,
+because the repair's new conflict message can mislead (F-31). Closing F-31 allows closing this.
+
+### F-31 [P3] open - The vehicle conflict message can't be followed as written and stays after it is
+
+**File:** src/ReceiptReviewPage.tsx:307
+**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
+**Why it matters:** When the receipt's vehicle differs from the one shown, Confirm now says "Pick
+the vehicle again". If the vehicle shown is the right one, picking it again does nothing, because
+a select sends no change event for the value it already has. Reproduced at 390px and 1280px: the
+page shows the Corolla, the receipt is on the Odyssey, and picking the Corolla sends no request.
+Each Confirm would get the same 409. Picking the other vehicle and then the right one works,
+but the message stays on screen after both changes succeed, until the next Confirm. It takes a lost
+response or a change in another tab. Nothing is saved wrong and no typing is lost.
+**Suggested fix:** Clear `formError` where `ServiceForm` already clears errors on a vehicle change
+(`src/ServiceForm.tsx:116`). For the message, say to pick the other vehicle and then the right one,
+or add a button that sends the shown vehicle again.
 **Resolution:**

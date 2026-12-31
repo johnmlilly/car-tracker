@@ -198,14 +198,39 @@ describe('receipt routes against D1 and R2', () => {
     expect(again.status).toBe(404)
   })
 
-  it('refuses to delete a receipt that is past pending', async () => {
+  it('deletes a receipt in review', async () => {
     const created = (await (await upload({ vehicleId: '1', file: WEBP })).json()) as ReceiptView
     await env.DB.prepare("UPDATE receipts SET status = 'review'").run()
 
     const res = await app.request(`/api/receipts/${created.id}`, { method: 'DELETE' }, env)
+    expect(res.status).toBe(204)
+    expect(await rows()).toEqual([])
+    expect((await env.RECEIPTS.list()).objects).toEqual([])
+  })
+
+  it('reports success when only the file delete fails', async () => {
+    const created = (await (await upload({ vehicleId: '1', file: WEBP })).json()) as ReceiptView
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failing = {
+      ...env,
+      RECEIPTS: { delete: () => Promise.reject(new Error('R2 down')) } as unknown as R2Bucket,
+    }
+
+    const res = await app.request(`/api/receipts/${created.id}`, { method: 'DELETE' }, failing)
+    expect(res.status).toBe(204)
+    expect(await rows()).toEqual([])
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
+  })
+
+  it('refuses to delete a confirmed receipt', async () => {
+    const created = (await (await upload({ vehicleId: '1', file: WEBP })).json()) as ReceiptView
+    await env.DB.prepare("UPDATE receipts SET status = 'confirmed'").run()
+
+    const res = await app.request(`/api/receipts/${created.id}`, { method: 'DELETE' }, env)
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({
-      error: { message: 'Only receipts waiting for reading can be deleted.' },
+      error: { message: "Confirmed receipts can't be deleted." },
     })
     expect(await rows()).toHaveLength(1)
     expect((await env.RECEIPTS.list()).objects).toHaveLength(1)

@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from './api'
 import { PageShell } from './PageShell'
 import { classifyFile, prepareReceipt, PrepareError } from './receiptFile'
 import { navigate, vehicleParam } from './route'
+import { useMounted } from './useMounted'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -61,6 +62,7 @@ function ReceiptUploadForm({ vehicles }: { vehicles: VehiclesResponse['vehicles'
   const [phase, setPhase] = useState<Phase>('idle')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   useRevokeOnChange(previewUrl)
+  const mounted = useMounted()
   const busy = phase !== 'idle'
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -107,10 +109,10 @@ function ReceiptUploadForm({ vehicles }: { vehicles: VehiclesResponse['vehicles'
     setPhase('reading')
     try {
       await apiRequest<ReceiptView>(`/api/receipts/${receipt.id}/read`, { method: 'POST' })
-      navigate('/receipts', { uploaded: 'read' })
+      if (mounted.current) navigate(`/receipts/${receipt.id}/review`)
     } catch (err) {
       console.error(err)
-      navigate('/receipts', { uploaded: 'unread' })
+      if (mounted.current) navigate('/receipts', { uploaded: 'unread' })
     }
   }
 
