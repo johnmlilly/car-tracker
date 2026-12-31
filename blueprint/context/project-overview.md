@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 4a69df8b299bcde65d1a22066609c36ca39b67d18dc4f7e2f224dea4879d57d5 -->
+<!-- blueprint:source-hash 43d1e86c07abca7f54c5e28bdb0cfc158182cce2ecf1a0a6c7ce67bf7ef46f35 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -88,9 +88,9 @@ on top. These rules drive several features; keep them consistent.
 
 ## Features
 
-Build order from `build-plan.md`. Features 1-13 are complete; next up is
-**14. Email reminders**. IDs are permanent, so later items are listed in build order,
-not number order. 25 is unused.
+Build order from `build-plan.md`. Features 1-14 and 31 are complete; next up is
+**20. Mileage fallback for services without an odometer**. IDs are permanent, so later
+items are listed in build order, not number order. 25 is unused.
 
 Milestone 1 - Know what's due
 1. **Vehicles and schedules foundation** - D1 schema and seed data (vehicles,
@@ -131,8 +131,12 @@ Milestone 3 - Renewals and reminders
 13. **Registration and inspection tracking** - hand-entered Virginia
     expiration dates per vehicle with status, renewal history, and optional cost
     and file; next expiration on home cards.
-14. **Email reminders** - Resend weekly digest, next-morning overdue alert,
-    stale-odometer nudge; covers service items and renewals.
+31. **Obsidian live view** - an Obsidian plugin shows mileage, what's due, renewals,
+    and recent service in vault notes from the existing API, with a saved copy for
+    offline viewing; capture and edits stay in the app; Cloudflare service tokens
+    become read-only. Needs 13 only; independent of 14.
+14. **Email reminders** - Resend weekly digest, next-morning overdue alert;
+    covers service items and renewals.
 
 Milestone 5 - Trust and ease of use (built before Milestone 4)
 - **20. Mileage fallback for services without an odometer** - estimated mileage on the
@@ -270,11 +274,11 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `r2Key`, `contentType` (text, nullable) - optional photo or PDF
 - Latest `expiresOn` per vehicle and kind is current; older rows are history.
 
-### reminder_sends
-- `id` (int, pk)
-- `kind` (enum: `digest` | `overdue_alert`)
-- `itemKey` (text, nullable) - identifies the overdue item or renewal for alert dedupe
-- `sentAt` (timestamp)
+### sent_reminders (feature 14)
+- `itemKey` (text, pk) - the vehicle and its service or renewal
+- `status` (enum: `soon` | `overdue`) - what the owner was last told; the row is removed
+  once the item's status changes
+- `sentOn` (date)
 
 > TODO: exact intervals and Odyssey Minder sub-item meanings are still unverified against
 > the owner's manuals (feature 22).
@@ -338,8 +342,8 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 - **URL**: `workers.dev` subdomain behind Cloudflare Access; a `johnlilly.dev`
   subdomain later. Nothing may depend on the hostname.
 - **Bindings**: D1, R2, Cron Trigger.
-- **Secrets**: `ANTHROPIC_API_KEY`, `RESEND_API_KEY`. Sender and recipient
-  addresses as config.
+- **Secrets**: `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, and `REMINDER_TO` (the recipient).
+  The sender is the `REMINDER_FROM` var.
 - **Cron**: triggers run in UTC. Run at both candidate UTC hours and send only when
   it is 8:00 am `America/New_York` (weekly digest on Monday; overdue alert next
   morning).

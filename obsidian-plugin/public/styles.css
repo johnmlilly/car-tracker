@@ -1,0 +1,125 @@
+.car-tracker table {
+  width: 100%;
+  font-size: var(--font-ui-small);
+}
+
+.car-tracker th,
+.car-tracker td {
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.car-tracker td.car-tracker-date {
+  white-space: nowrap;
+}
+
+.car-tracker td.car-tracker-work {
+  overflow-wrap: anywhere;
+}
+
+.car-tracker h4 {
+  margin: 1.25em 0 0.5em;
+}
+
+.car-tracker-dim {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.car-tracker-mileage {
+  font-size: 1.75em;
+  font-weight: var(--font-bold);
+  line-height: 1.2;
+}
+
+.car-tracker-line + .car-tracker-line {
+  margin-top: 8px;
+}
+
+.car-tracker-status {
+  color: var(--car-tracker-color);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+/* Obsidian's light green and orange are too pale to read as text on white. */
+.theme-light .car-tracker-status {
+  color: var(--text-normal);
+}
+
+.car-tracker-status::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--car-tracker-color);
+  content: '';
+}
+
+.car-tracker .is-overdue {
+  --car-tracker-color: var(--color-red);
+}
+
+.car-tracker .is-soon {
+  --car-tracker-color: var(--color-orange);
+}
+
+.car-tracker .is-ok {
+  --car-tracker-color: var(--color-green);
+}
+
+.car-tracker .is-unknown {
+  --car-tracker-color: var(--text-muted);
+}
+
+.car-tracker ul.car-tracker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.car-tracker ul.car-tracker-list > li {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.car-tracker-name {
+  font-weight: var(--font-semibold);
+}
+
+.car-tracker-bar {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--background-modifier-border);
+}
+
+.car-tracker-bar > div {
+  height: 100%;
+  background: var(--car-tracker-color);
+}
+
+.car-tracker-links {
+  margin-top: 10px;
+  font-size: var(--font-ui-small);
+}
+
+.car-tracker-links > * {
+  display: inline-block;
+  margin: 0 16px 8px 0;
+}
+
+.car-tracker-message {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-orange);
+  border-radius: 6px;
+}
+
+.car-tracker-message button {
+  margin-top: 8px;
+}
