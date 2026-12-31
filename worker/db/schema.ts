@@ -131,6 +131,14 @@ export const renewals = sqliteTable(
   ],
 )
 
+/** Items the owner has been emailed about; a row goes away once its item's status changes. */
+export const sentReminders = sqliteTable('sent_reminders', {
+  itemKey: text('item_key').primaryKey(),
+  status: text('status', { enum: ['soon', 'overdue'] }).notNull(),
+  /** Eastern date of the email. */
+  sentOn: text('sent_on').notNull(),
+})
+
 export const serviceRecords = sqliteTable(
   'service_records',
   {

@@ -111,9 +111,13 @@ typecheck.
 3. `npx wrangler r2 bucket create car-tracker-receipts`
 4. `npx wrangler secret put ANTHROPIC_API_KEY` (receipt reading; for local dev, put
    `ANTHROPIC_API_KEY=...` in `.dev.vars`, which is gitignored)
-5. `npm run db:migrate:remote`
-6. `npm run deploy`
-7. In the Cloudflare dashboard, enable Cloudflare Access for the Worker's
+5. Email reminders: verify the `johnlilly.dev` domain in Resend, then run
+   `npx wrangler secret put RESEND_API_KEY` and `npx wrangler secret put REMINDER_TO`
+   (the address that gets the reminders; keep it out of the repository). The sender is
+   `REMINDER_FROM` in `wrangler.jsonc`.
+6. `npm run db:migrate:remote`
+7. `npm run deploy`
+8. In the Cloudflare dashboard, enable Cloudflare Access for the Worker's
    `workers.dev` route and restrict it to your own email. Keep the app behind
    Access; it has no in-app login.
 
@@ -121,6 +125,8 @@ An existing deployment that predates receipts (feature 6) needs step 3, then
 `npm run db:migrate:remote`, before its next `npm run deploy`.
 An existing deployment that predates receipt reading (feature 7a) needs step 4
 before its next `npm run deploy`.
+An existing deployment that predates email reminders (feature 14) needs step 5, then
+`npm run db:migrate:remote`, before its next `npm run deploy`.
 
 Testing is opt-in. If this project does not already have a unit test runner, run
 `/tests` or `$tests` to add one and update this section with the real test

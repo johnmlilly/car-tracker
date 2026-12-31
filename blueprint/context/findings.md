@@ -119,7 +119,9 @@ compiles, or skip the shared harness.
 are sniffed and served with `nosniff` + `sandbox` CSP; R2/D1 write order is
 object then row on create, row then object on delete; D1/R2 route tests use
 `startPlatform()` in `*.d1.test.ts` files, covered by `tsconfig.d1test.json`.
-**Resolution:**
+**Resolution:** Re-examined 2026-12-25 at 027dda8: still open. This delta removed Resend and Cron
+Triggers from the header's planned list and added their conventions, but the header still lists
+R2 and receipt extraction as planned, and the D1 test harness is still not described.
 
 ### F-12 [P3] open - Root tsconfig adds a deprecated `baseUrl` that errors under TypeScript 6
 
