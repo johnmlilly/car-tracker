@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash b011f9fa73b6e727f7f7f65bc0ab9a1d9d3d8f8143eb228265e2b5468f3fc79d -->
+<!-- blueprint:source-hash 43d1e86c07abca7f54c5e28bdb0cfc158182cce2ecf1a0a6c7ce67bf7ef46f35 -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -36,12 +36,14 @@ on top. These rules drive several features; keep them consistent.
 
 **Fixed intervals (both vehicles)**
 - Each service has an interval in miles and/or months (seeded, editable). The
-  Odyssey starts with the Corolla's services and intervals, except tire rotation
+  Odyssey starts with the Corolla's services and intervals, including tire rotation
   every 5,000 miles.
 - One-time "last done" baseline per item (date and/or mileage).
 - Next due = last done + interval; whichever of miles or date comes first.
-- "Last done" = newest confirmed service for the item, regardless of entry or
-  import order.
+- "Last done" = newest confirmed service for the item, regardless of entry order.
+- Planned (feature 20): a service saved without an odometer counts from the estimated
+  mileage on its date, marked as estimated and never stored as a reading. Today it
+  resets only the date.
 - Status: **soon** within 1,000 miles or 30 days of due; **overdue** past either;
   otherwise **OK**.
 
@@ -55,6 +57,8 @@ on top. These rules drive several features; keep them consistent.
   service's interval (if any) drives its status until a new code is logged.
 - A service with both an interval and an open Minder item takes the worse
   status; an open Minder item is always overdue.
+- Planned (feature 23): open codes show **due now** instead of overdue. Until it
+  ships, the overdue rule above stands.
 - Minder codes on receipts record history only; they never open
   due items.
 
@@ -84,8 +88,9 @@ on top. These rules drive several features; keep them consistent.
 
 ## Features
 
-Build order from `build-plan.md`. Features 1-13 are complete; next up is
-**31. Obsidian live view**.
+Build order from `build-plan.md`. Features 1-14 and 31 are complete; next up is
+**20. Mileage fallback for services without an odometer**. IDs are permanent, so later
+items are listed in build order, not number order. 25 is unused.
 
 Milestone 1 - Know what's due
 1. **Vehicles and schedules foundation** - D1 schema and seed data (vehicles,
@@ -133,13 +138,37 @@ Milestone 3 - Renewals and reminders
 14. **Email reminders** - Resend weekly digest, next-morning overdue alert;
     covers service items and renewals.
 
+Milestone 5 - Trust and ease of use (built before Milestone 4)
+- **20. Mileage fallback for services without an odometer** - estimated mileage on the
+  service date drives the miles countdown; ask for a reading when none is possible.
+- **21. Receipt flow and review checks** - go straight to review after a read; delete or
+  change vehicle while in review; non-blocking warnings for a total mismatch or a likely
+  duplicate (same vehicle, date, total). No extra Claude calls.
+- **28. Receipt form redesign** - with or right after 21: compact line items, notes on
+  missing and unmatched values, sticky total and Confirm, receipt kept in reach, clearer
+  Minder choice, better vehicle and photo pickers. Shared form changes reach the add and
+  edit service drawers.
+- **29. UI bug fixes** - dark-mode photo chips, covered home text, "Set" vs "Edit"
+  label, "~" on home mileage, 44px tap targets, 4.5:1 text contrast.
+- **22. Editable intervals** - edit miles and months per vehicle and service; check the
+  seeded values and the Odyssey Minder code meanings against the owner's manuals.
+- **23. Minder codes show as due now** - replaces overdue for open codes; the spec sets
+  sort order, counts, and when a code becomes overdue.
+- **24. Faster service entry** - shop suggestions from past records; "Mark done" on
+  service cards opens a prefilled form. No Claude calls.
+- **26. Installable app** - manifest, home screen icons, standalone display; online only.
+- **27. Data export** - records, readings, Minder codes, and renewals as CSV and JSON.
+- **30. UI polish** - tighter home and history on phone, tappable due rows, clearer
+  Minder cards, receipts list with shop, date, total, and a waiting count.
+
 Milestone 4 - Code health (behavior unchanged; can be pulled forward)
 15. **Architecture review** - whole-codebase review with prioritized findings.
 16. **DRY and dead code cleanup** - consolidate duplication; remove unused code
-    and dependencies, including the bulk import source, label, and column.
+    and dependencies, including the bulk import source, label, and column; split up
+    `ServiceForm.tsx`.
 17. **Test suite cleanup** - fix flaky, remove redundant, fill high-risk gaps.
 18. **CI and lint guardrails** - lint, test, and build on every push and PR.
-19. **Open findings and dependency upkeep** - clear the findings ledger; update
+19. **Open findings and dependency upkeep** - clear the findings ledger, including F-03; update
     dependencies.
 
 Non-goals (MVP): multiple users or sharing; offline mode or upload queue; push
@@ -169,6 +198,7 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
 - `id` (int, pk)
 - `name` (text, unique) - canonical service, e.g. "Oil change", "Tire rotation"
 - `keywords` (text, JSON array) - used to match receipt line items
+- `kind` (enum: `scheduled` | `other`) - `other` marks other maintenance
 - Other-maintenance services (tires, battery, brakes, wipers, alignment) have no
   `schedule_items` row and no due status; their last done comes from the newest
   confirmed `service_items` row for the vehicle.
@@ -250,8 +280,8 @@ timestamps ISO strings, money in integer cents, mileage in integer miles.
   once the item's status changes
 - `sentOn` (date)
 
-> TODO: exact intervals (both vehicles) and Odyssey Minder sub-item meanings come from the
-> owner's manuals and are verified by hand in feature 1.
+> TODO: exact intervals and Odyssey Minder sub-item meanings are still unverified against
+> the owner's manuals (feature 22).
 
 ### extractReceipt() contract
 Returns `{ date, shop, odometer, totalCents, minderCode, lineItems: [{ description,
@@ -260,7 +290,7 @@ populating a review; it never writes records directly.
 
 ## Tech stack
 
-- **React 19 + TypeScript (strict) + Vite** - client SPA, installable PWA, online only
+- **React 19 + TypeScript (strict) + Vite** - client SPA, online only; installable once feature 26 ships
 - **Tailwind CSS v4** - styling
 - **shadcn/ui** (from feature 8) - copied-in Radix-based components for buttons,
   inputs, drawers, bottom sheets, and dialogs, themed with the app's tokens
@@ -319,13 +349,4 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
   morning).
 - **Migrations**: apply Drizzle migrations to D1 before deploying dependent code.
 
-> TODO: Worker name, D1/R2 resource names, and Access policy details are settled
-> in feature 1.
-
-## Open questions
-
-> Resolve in the plans, then re-run /overview.
-
-- Intervals for both vehicles and Odyssey Minder sub-item meanings (owner's manuals;
-  Odyssey intervals copied from the Corolla in feature 4).
-- Worker, D1, and R2 names and Access policy (feature 1).
+Resource names: Worker and D1 database `car-tracker`, R2 bucket `car-tracker-receipts`.

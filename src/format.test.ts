@@ -8,6 +8,10 @@ describe('format', () => {
     expect(formatPoint(null, null)).toBeNull()
     expect(formatPoint('2024-09-15', 58000, 'at')).toBe('Sep 15, 2024 at 58,000 mi')
   })
+  it('marks estimated miles in a point', () => {
+    expect(formatPoint('2024-09-15', 58000, 'at', true)).toBe('Sep 15, 2024 at ~58,000 mi')
+    expect(formatPoint('2024-09-15', null, 'at', true)).toBe('Sep 15, 2024')
+  })
   it('prefills dollar inputs', () => {
     expect(centsToInput(8999)).toBe('89.99')
     expect(centsToInput(500)).toBe('5.00')

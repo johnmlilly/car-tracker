@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { DueItemView, MileageSummary, OtherMaintenanceView, ScheduleItemView, Vehicle } from '../shared/api'
-import { estimateMileage } from '../shared/mileage'
+import { estimateMileage, fillMissingMileage, type Reading } from '../shared/mileage'
 import { buildRenewalViews, nextExpiration } from '../shared/renewals'
-import { computeDue, computeStatus, countAttention, resolveLastDone } from '../shared/schedule'
+import { computeDue, computeStatus, countAttention, resolveLastDone, type ServicePoint } from '../shared/schedule'
 import { pickNextDue } from '../shared/scheduleView'
 import {
   dueItems,
@@ -40,11 +40,9 @@ type ItemRow = {
   baselineOdometer: number | null
 }
 
-type RecordPoint = { id: number; date: string; odometer: number | null }
-
 function toItemView(
   row: ItemRow,
-  records: RecordPoint[],
+  records: ServicePoint[],
   today: string,
   currentMiles: number | null,
 ): ScheduleItemView {
@@ -58,6 +56,7 @@ function toItemView(
     baselineDate: row.baselineDate,
     baselineOdometer: row.baselineOdometer,
     ...lastDone,
+    needsMileageRecordId: row.intervalMiles === null ? null : lastDone.needsMileageRecordId,
     ...due,
     status: computeStatus(due, today, currentMiles),
     minderSince: null,
@@ -86,7 +85,7 @@ async function recordsByVehicleService(db: Db, vehicleIds: number[]) {
         .innerJoin(serviceRecords, eq(serviceRecords.id, serviceItems.serviceRecordId))
         .where(and(inArray(serviceRecords.vehicleId, vehicleIds), isNotNull(serviceItems.serviceId)))
     : []
-  const map = new Map<string, RecordPoint[]>()
+  const map = new Map<string, ServicePoint[]>()
   for (const { vehicleId, serviceId, ...record } of rows) {
     const key = `${vehicleId}:${serviceId}`
     const records = map.get(key)
@@ -124,7 +123,7 @@ export async function otherMaintenance(db: Db, vehicleId: number): Promise<Other
   })
 }
 
-export async function mileageByVehicle(db: Db, vehicleIds: number[], today: string) {
+async function readingsByVehicle(db: Db, vehicleIds: number[]) {
   const rows = vehicleIds.length
     ? await db
         .select({
@@ -135,14 +134,15 @@ export async function mileageByVehicle(db: Db, vehicleIds: number[], today: stri
         .from(odometerLogs)
         .where(inArray(odometerLogs.vehicleId, vehicleIds))
     : []
+  return new Map<number, Reading[]>(
+    vehicleIds.map((id) => [id, rows.filter((r) => r.vehicleId === id)]),
+  )
+}
+
+export async function mileageByVehicle(db: Db, vehicleIds: number[], today: string) {
+  const readings = await readingsByVehicle(db, vehicleIds)
   return new Map<number, MileageSummary | null>(
-    vehicleIds.map((id) => [
-      id,
-      estimateMileage(
-        rows.filter((r) => r.vehicleId === id),
-        today,
-      ),
-    ]),
+    vehicleIds.map((id) => [id, estimateMileage(readings.get(id)!, today)]),
   )
 }
 
@@ -213,7 +213,7 @@ export async function statusByVehicle(db: Db, rows: VehicleRow[], today: string)
         .where(inArray(scheduleItems.vehicleId, ids))
         .orderBy(asc(services.name))
     : []
-  const mileage = await mileageByVehicle(db, ids, today)
+  const readings = await readingsByVehicle(db, ids)
   const records = await recordsByVehicleService(db, ids)
   const due = await dueItemsByVehicle(
     db,
@@ -222,13 +222,14 @@ export async function statusByVehicle(db: Db, rows: VehicleRow[], today: string)
   const renewalViews = await renewalsByVehicle(db, ids, today)
   return new Map(
     rows.map((v) => {
-      const vehicleMileage = mileage.get(v.id) ?? null
+      const vehicleReadings = readings.get(v.id)!
+      const vehicleMileage = estimateMileage(vehicleReadings, today)
       const views = items
         .filter((i) => i.vehicleId === v.id)
         .map((i) =>
           toItemView(
             i,
-            records.get(`${i.vehicleId}:${i.serviceId}`) ?? [],
+            fillMissingMileage(records.get(`${i.vehicleId}:${i.serviceId}`) ?? [], vehicleReadings),
             today,
             vehicleMileage?.estimate ?? null,
           ),

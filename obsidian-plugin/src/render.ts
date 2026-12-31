@@ -111,8 +111,8 @@ function renderService(list: HTMLElement, entry: GridEntry) {
   if (entry.kind === 'minder') return
 
   const { item, countdown } = entry
-  const last = formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at')
-  const due = formatPoint(item.nextDueDate, item.nextDueMiles)
+  const last = formatPoint(item.lastDoneDate, item.lastDoneOdometer, 'at', item.lastDoneOdometerEstimated)
+  const due = formatPoint(item.nextDueDate, item.nextDueMiles, 'or', item.lastDoneOdometerEstimated)
   if (last) row.createDiv({ cls: 'car-tracker-dim', text: `Last ${last}` })
   if (due) row.createDiv({ cls: 'car-tracker-dim', text: `Due ${due}` })
   if (countdown) {
