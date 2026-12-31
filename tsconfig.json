@@ -4,7 +4,8 @@
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" },
     { "path": "./tsconfig.worker.json" },
-    { "path": "./tsconfig.d1test.json" }
+    { "path": "./tsconfig.d1test.json" },
+    { "path": "./tsconfig.obsidian.json" }
   ],
   "compilerOptions": {
     "baseUrl": ".",

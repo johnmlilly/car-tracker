@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type { ErrorResponse } from '../shared/api'
+import { readOnlyToken } from './readOnlyToken'
 import { minderRoutes } from './routes/minder'
 import { odometerRoutes } from './routes/odometer'
 import { receiptRoutes } from './routes/receipts'
@@ -8,6 +9,8 @@ import { serviceRecordRoutes } from './routes/serviceRecords'
 import { vehicleRoutes } from './routes/vehicles'
 
 const app = new Hono<{ Bindings: Env }>().basePath('/api')
+
+app.use(readOnlyToken)
 
 app.get('/health', (c) => c.json({ ok: true }))
 

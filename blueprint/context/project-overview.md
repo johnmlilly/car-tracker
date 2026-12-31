@@ -1,6 +1,6 @@
 # car-tracker - Project Overview
 
-<!-- blueprint:source-hash 340d3913ac0597ed0fd12e607024b8b0ef9d5dad9a8e73bfb639e88970a58f91 -->
+<!-- blueprint:source-hash b011f9fa73b6e727f7f7f65bc0ab9a1d9d3d8f8143eb228265e2b5468f3fc79d -->
 
 > Personal, single-user PWA that tracks maintenance for a 2024 Honda Odyssey and a
 > 2019 Toyota Corolla: service history from receipt photos, what's due, and email
@@ -84,8 +84,8 @@ on top. These rules drive several features; keep them consistent.
 
 ## Features
 
-Build order from `build-plan.md`. Features 1-11 are complete; next up is
-**12. Edit service records**.
+Build order from `build-plan.md`. Features 1-13 are complete; next up is
+**31. Obsidian live view**.
 
 Milestone 1 - Know what's due
 1. **Vehicles and schedules foundation** - D1 schema and seed data (vehicles,
@@ -126,6 +126,10 @@ Milestone 3 - Renewals and reminders
 13. **Registration and inspection tracking** - hand-entered Virginia
     expiration dates per vehicle with status, renewal history, and optional cost
     and file; next expiration on home cards.
+31. **Obsidian live view** - an Obsidian plugin shows mileage, what's due, renewals,
+    and recent service in vault notes from the existing API, with a saved copy for
+    offline viewing; capture and edits stay in the app; Cloudflare service tokens
+    become read-only. Needs 13 only; independent of 14.
 14. **Email reminders** - Resend weekly digest, next-morning overdue alert;
     covers service items and renewals.
 
@@ -324,8 +328,4 @@ on desktop and a bottom sheet on phone. Live tokens are in `src/index.css`.
 
 - Intervals for both vehicles and Odyssey Minder sub-item meanings (owner's manuals;
   Odyssey intervals copied from the Corolla in feature 4).
-- How feature 11 marks a service as other maintenance: inspection services (for
-  example Multi-point inspection) also have no Corolla schedule item, so "no
-  schedule item" alone would list them too.
-- Feature 10's exact layout is not specified; `/prototype` can settle it first.
 - Worker, D1, and R2 names and Access policy (feature 1).

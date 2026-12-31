@@ -4,6 +4,6 @@ import { defineConfig } from 'vitest/config'
 // Cloudflare dev plugin starting a Worker runtime.
 export default defineConfig({
   test: {
-    include: ['{src,worker,shared}/**/*.test.{ts,tsx}'],
+    include: ['{src,worker,shared,obsidian-plugin/src}/**/*.test.{ts,tsx}'],
   },
 })

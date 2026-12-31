@@ -1,0 +1,9 @@
+{
+  "id": "car-tracker",
+  "name": "Car Tracker",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.4",
+  "description": "Shows mileage, what's due, renewals, and recent service from car-tracker.",
+  "author": "John Lilly",
+  "isDesktopOnly": false
+}
