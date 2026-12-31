@@ -11,6 +11,15 @@ export function FieldError({ id, message }: { id?: string; message: ReactNode })
   )
 }
 
+/** What the receipt reader missed; a hint, not an error. */
+export function FieldNote({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} className="text-[13px] font-medium text-soon">
+      {children}
+    </p>
+  )
+}
+
 /**
  * Native select styled like `Input`. Native keeps the iOS picker and plain
  * form semantics, which the Radix Select does not.
@@ -19,13 +28,25 @@ export function NativeSelect({ className, ...props }: ComponentProps<'select'>) 
   return (
     <select
       className={cn(
-        'h-11 w-full min-w-0 rounded-sm border border-line bg-surface-2 px-3 text-base text-ink outline-none',
+        'h-11 w-full min-w-0 rounded-sm border border-field-line bg-surface-2 px-3 text-base text-ink outline-none',
         'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
         'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
         className,
       )}
       {...props}
     />
+  )
+}
+
+/** Sticky bar at the bottom of a page form; keeps the main action in thumb reach. */
+export function PageActionBar({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-action-bar
+      className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+    >
+      {children}
+    </div>
   )
 }
 

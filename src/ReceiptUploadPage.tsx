@@ -1,11 +1,14 @@
+import { Camera, CircleCheck, FileText, FileUp, ScanText } from 'lucide-react'
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { ReceiptView, VehiclesResponse } from '../shared/api'
 import { ApiError, apiRequest } from './api'
+import { FieldError, PageActionBar } from './FormBits'
 import { PageShell } from './PageShell'
 import { classifyFile, prepareReceipt, PrepareError } from './receiptFile'
 import { navigate, vehicleParam } from './route'
 import { useMounted } from './useMounted'
-import { buttonVariants } from '@/components/ui/button'
+import { VehiclePhoto } from './VehiclePhoto'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 type Fields = Partial<Record<'vehicleId' | 'file', string>>
@@ -19,7 +22,7 @@ const PHASE_LABELS: Record<Exclude<Phase, 'idle'>, string> = {
 
 const pickerClass = cn(
   buttonVariants({ variant: 'outline', size: 'lg' }),
-  'cursor-pointer has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
+  'relative cursor-pointer has-disabled:pointer-events-none has-disabled:opacity-50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
 )
 
 /** Revokes the object URL when it is replaced or the form unmounts. */
@@ -130,19 +133,26 @@ function ReceiptUploadForm({ vehicles }: { vehicles: VehiclesResponse['vehicles'
   const fileErrorId = `${id}-file-error`
   const fileStatusId = `${id}-file-status`
   const fileDescribedBy = [fileStatusId, fieldErrors.file && fileErrorId].filter(Boolean).join(' ')
+  const pickerProps = {
+    onChange: chooseFile,
+    disabled: busy,
+    'aria-invalid': Boolean(fieldErrors.file),
+    'aria-describedby': fileDescribedBy,
+    className: 'sr-only',
+  }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-6">
+    <form onSubmit={handleSubmit} noValidate className="grid max-w-xl gap-6">
       <fieldset
         aria-invalid={Boolean(fieldErrors.vehicleId)}
         aria-describedby={fieldErrors.vehicleId ? vehicleErrorId : undefined}
       >
         <legend className="mb-2 text-sm font-medium">Vehicle</legend>
-        <div className="grid gap-2">
+        <div className="grid grid-cols-2 gap-3">
           {vehicles.map((vehicle) => (
             <label
               key={vehicle.id}
-              className="flex items-center gap-3 rounded-md border border-line-strong bg-surface px-3 py-3 has-checked:border-brand has-checked:bg-brand-soft"
+              className="relative cursor-pointer overflow-hidden rounded-md border border-field-line bg-surface has-checked:border-brand has-checked:bg-brand-soft has-checked:ring-2 has-checked:ring-brand has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 has-disabled:cursor-default"
             >
               <input
                 type="radio"
@@ -154,82 +164,75 @@ function ReceiptUploadForm({ vehicles }: { vehicles: VehiclesResponse['vehicles'
                   setFieldErrors((f) => ({ ...f, vehicleId: undefined }))
                 }}
                 disabled={busy}
+                className="peer sr-only"
               />
-              {vehicle.name}
+              <VehiclePhoto name={vehicle.name} className="aspect-[16/10]" />
+              <CircleCheck
+                className="absolute top-2 right-2 hidden size-6 rounded-full bg-brand text-brand-ink peer-checked:block"
+                aria-hidden
+              />
+              <span className="block px-3 py-2.5 text-sm leading-tight font-semibold">{vehicle.name}</span>
             </label>
           ))}
         </div>
-        {fieldErrors.vehicleId && (
-          <p id={vehicleErrorId} role="alert" className="mt-2 text-sm text-overdue">
-            {fieldErrors.vehicleId}
-          </p>
-        )}
+        <FieldError id={vehicleErrorId} message={fieldErrors.vehicleId} />
       </fieldset>
 
       <div>
         <p className="mb-2 text-sm font-medium">Receipt</p>
-        <div className="grid grid-cols-2 gap-3">
-          <label className={pickerClass}>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={chooseFile}
-              disabled={busy}
-              aria-describedby={fileDescribedBy}
-              className="sr-only"
-            />
-            Take photo
-          </label>
-          <label className={pickerClass}>
-            <input
-              type="file"
-              accept="image/*,application/pdf"
-              onChange={chooseFile}
-              disabled={busy}
-              aria-describedby={fileDescribedBy}
-              className="sr-only"
-            />
-            Choose file
-          </label>
-        </div>
-        <p id={fileStatusId} className="mt-2 text-sm text-ink-3">
-          {file ? `Selected: ${file.name}` : 'No file selected.'}
-        </p>
-        {fieldErrors.file && (
-          <p id={fileErrorId} role="alert" className="mt-1 text-sm text-overdue">
-            {fieldErrors.file}
-          </p>
+        {file ? (
+          <div className="flex items-center gap-3 rounded-md border border-line bg-surface p-2.5">
+            <span className="grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-strong bg-surface-2">
+              {previewUrl ? (
+                <img src={previewUrl} alt="Selected receipt" className="size-full object-cover" />
+              ) : (
+                <FileText className="size-5 text-ink-3" aria-hidden />
+              )}
+            </span>
+            <p id={fileStatusId} className="min-w-0 flex-1 text-sm break-words">
+              <span className="sr-only">Selected: </span>
+              {file.name}
+            </p>
+            <label className={cn(pickerClass, 'h-11 px-4 text-sm')}>
+              {/* The buttons that had focus are gone, so focus moves here. */}
+              <input type="file" accept="image/*,application/pdf" autoFocus {...pickerProps} />
+              Replace
+            </label>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={pickerClass}>
+                <input type="file" accept="image/*" capture="environment" {...pickerProps} />
+                <Camera aria-hidden />
+                Take photo
+              </label>
+              <label className={pickerClass}>
+                <input type="file" accept="image/*,application/pdf" {...pickerProps} />
+                <FileUp aria-hidden />
+                Choose file
+              </label>
+            </div>
+            <p id={fileStatusId} className="mt-2 text-sm text-ink-3">
+              Photo or PDF, up to 10 MB.
+            </p>
+          </>
         )}
-        {previewUrl && (
-          <img
-            src={previewUrl}
-            alt="Selected receipt"
-            className="mt-3 max-h-80 rounded-md border border-line object-contain"
-          />
-        )}
-        {file?.type === 'application/pdf' && (
-          <p className="mt-3 rounded-md border border-line bg-surface px-3 py-6 text-center text-sm">
-            PDF
-          </p>
-        )}
+        <FieldError id={fileErrorId} message={fieldErrors.file} />
       </div>
 
-      {formError && (
-        <p role="alert" className="text-sm text-overdue">
-          {formError}
-        </p>
-      )}
-      <div>
-        <button type="submit" disabled={busy} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>
-          {phase === 'idle' ? 'Upload' : PHASE_LABELS[phase]}
-        </button>
+      <PageActionBar>
+        <FieldError message={formError} />
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
+          <ScanText aria-hidden />
+          {phase === 'idle' ? 'Upload and read' : PHASE_LABELS[phase]}
+        </Button>
         {busy && (
           <p role="status" className="sr-only">
             {PHASE_LABELS[phase]}
           </p>
         )}
-      </div>
+      </PageActionBar>
     </form>
   )
 }

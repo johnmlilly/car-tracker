@@ -25,7 +25,7 @@ function App() {
   return (
     <div className="min-h-svh">
       <TopBar />
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-24">
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 has-data-action-bar:pb-0">
         {route.name === 'home' && <HomePage />}
         {route.name === 'vehicle' && <VehiclePage key={route.id} id={route.id} />}
         {route.name === 'services' && <ServicesPage key={route.id} id={route.id} />}

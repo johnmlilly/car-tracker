@@ -1,4 +1,5 @@
 import { ExternalLink, Receipt } from 'lucide-react'
+import type { RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -8,14 +9,19 @@ interface ReceiptViewerProps {
   caption: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Control that gets focus back on close. */
+  returnFocus?: RefObject<HTMLElement | null>
 }
 
 /** Stored receipt image in a dialog; a bottom sheet on phone. */
-export function ReceiptViewer({ receiptId, caption, open, onOpenChange }: ReceiptViewerProps) {
+export function ReceiptViewer({ receiptId, caption, open, onOpenChange, returnFocus }: ReceiptViewerProps) {
   const src = receiptId === null ? null : `/api/receipts/${receiptId}/file`
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-line bg-surface p-0 shadow-drawer sm:max-w-[560px] max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92svh] max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogContent
+        onCloseAutoFocus={() => returnFocus?.current?.focus()}
+        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-line bg-surface p-0 shadow-drawer sm:max-w-[560px] max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92svh] max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none"
+      >
         <div className="flex items-center gap-3 border-b border-line px-5 py-4 pr-12">
           <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-text">
             <Receipt className="size-[18px]" aria-hidden />

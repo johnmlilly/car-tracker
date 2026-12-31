@@ -320,7 +320,7 @@ response dropped at 390px and 1280px, Confirm gets 409 and no record is written.
 check at `worker/routes/receipts.ts:277` makes the new D1 test fail. Left at `fixed`, not closed,
 because the repair's new conflict message can mislead (F-31). Closing F-31 allows closing this.
 
-### F-31 [P3] open - The vehicle conflict message can't be followed as written and stays after it is
+### F-31 [P3] fixed - The vehicle conflict message can't be followed as written and stays after it is
 
 **File:** src/ReceiptReviewPage.tsx:307
 **Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
@@ -334,4 +334,6 @@ response or a change in another tab. Nothing is saved wrong and no typing is los
 **Suggested fix:** Clear `formError` where `ServiceForm` already clears errors on a vehicle change
 (`src/ServiceForm.tsx:116`). For the message, say to pick the other vehicle and then the right one,
 or add a button that sends the shown vehicle again.
-**Resolution:**
+**Resolution:** Fixed in feature 28. A refused Confirm now reloads the receipt, shows its current vehicle,
+keeps the edits, and explains what changed by the picker. The message clears on the next change or
+Confirm. Checked in Chromium at 320px, 393px, and 1280px. Awaiting re-review.

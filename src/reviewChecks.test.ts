@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findDuplicate, totalMismatch } from './reviewChecks'
+import { findDuplicate, reviewNotes, totalMismatch, type ReviewValues } from './reviewChecks'
 
 describe('totalMismatch', () => {
   it('compares in cents', () => {
@@ -48,5 +48,64 @@ describe('findDuplicate', () => {
   it('stays silent without a valid total', () => {
     expect(findDuplicate('2026-05-01', '', records)).toBeNull()
     expect(findDuplicate('2026-05-01', 'abc', records)).toBeNull()
+  })
+})
+
+describe('reviewNotes', () => {
+  const line = { serviceId: '4', description: 'Oil change', amount: '50.00' }
+  const full: ReviewValues = {
+    date: '2026-11-10',
+    odometer: '41250',
+    shop: 'Lake Ridge',
+    total: '50.00',
+    lines: [line],
+  }
+  const shown = (values: ReviewValues, readUnmatched = false) => ({
+    ...values,
+    lines: values.lines.map((l) => ({ ...l, readUnmatched })),
+  })
+
+  it('has nothing to say when everything was read, even if a value is cleared later', () => {
+    expect(reviewNotes(full, shown(full)).summary).toBeNull()
+    expect(reviewNotes(full, shown({ ...full, shop: '' })).summary).toBeNull()
+  })
+
+  it.each(['date', 'odometer', 'shop', 'total'] as const)('notes a missing %s until it is filled', (field) => {
+    const read = { ...full, [field]: '' }
+    const notes = reviewNotes(read, shown({ ...read, [field]: ' ' }))
+    expect([...notes.missing]).toEqual([field])
+    expect(notes.summary).toBe('To check: 1 value not found.')
+    expect(reviewNotes(read, shown(full)).summary).toBeNull()
+  })
+
+  it('notes a line read without a match until a service is picked', () => {
+    const other = { ...full, lines: [{ ...line, serviceId: '' }] }
+    expect(reviewNotes(other, shown(other, true))).toMatchObject({
+      unmatched: [true],
+      summary: 'To check: 1 line without a service match.',
+    })
+    expect(reviewNotes(other, shown(full, true)).unmatched).toEqual([false])
+  })
+
+  it('leaves lines the user added alone', () => {
+    const added = { ...full, lines: [line, { ...line, serviceId: '' }] }
+    expect(reviewNotes(full, shown(added)).unmatched).toEqual([false, false])
+  })
+
+  it('notes a receipt with no lines until one is started', () => {
+    const none = { ...full, lines: [] }
+    const blank = { serviceId: '', description: '', amount: '' }
+    expect(reviewNotes(none, shown({ ...full, lines: [blank] }))).toMatchObject({
+      noLines: true,
+      summary: 'To check: no line items found.',
+    })
+    expect(reviewNotes(none, shown({ ...full, lines: [{ ...blank, amount: '5' }] })).noLines).toBe(false)
+  })
+
+  it('counts everything in one sentence', () => {
+    const read = { ...full, date: '', shop: '', lines: [{ ...line, serviceId: '' }, { ...line, serviceId: '' }] }
+    expect(reviewNotes(read, shown(read, true)).summary).toBe(
+      'To check: 2 values not found, 2 lines without a service match.',
+    )
   })
 })

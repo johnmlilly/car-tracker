@@ -1,12 +1,13 @@
 import { Check, Plus, X } from 'lucide-react'
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ServiceRecordInput } from '../shared/api'
 import { formatCents, parseDollarsToCents } from '../shared/money'
 import { submitJson } from './api'
-import { FieldError, FormActions, NativeSelect } from './FormBits'
+import { FieldError, FieldNote, FormActions, NativeSelect, PageActionBar } from './FormBits'
+import { reviewNotes, type ReviewValues } from './reviewChecks'
 
 interface Line {
   key: number
@@ -14,18 +15,14 @@ interface Line {
   serviceId: string
   description: string
   amount: string
+  /** Read from a receipt without a matching service. */
+  readUnmatched: boolean
 }
 
 export type Fields = Record<string, string | undefined>
 
 /** Starting values for the form, as the user would type them. */
-export interface ServiceFormValues {
-  date: string
-  odometer: string
-  shop: string
-  total: string
-  lines: { serviceId: string; description: string; amount: string }[]
-}
+export type ServiceFormValues = ReviewValues
 
 /** Current values, as typed. */
 export interface NoticeValues {
@@ -58,28 +55,46 @@ interface ServiceFormProps<T> {
   extraBody?: Record<string, unknown>
   /** Extra checks before submit; returns field messages keyed like server fields. */
   validateExtra?: () => Fields
-  /** Extra fields rendered after the line items. */
+  /** `initial` was read from a receipt: note what the reader missed. */
+  fromReceipt?: boolean
+  /** Extra fields rendered before the line items. */
   renderExtra?: (helpers: ExtraFieldHelpers) => ReactNode
   /** Non-blocking notices shown above the actions. */
   renderNotices?: (values: NoticeValues) => ReactNode
   /** Holds submit while something the save depends on is still changing. */
   submitDisabled?: boolean
-  /** Shown in place of the generic error when the server answers 409. */
-  conflictMessage?: ReactNode
-  /** Clear the form and show "Service saved." after saving (manual entry). */
+  /** Handles a 409 in place of the generic error; the form stays busy until it settles. */
+  onConflict?: () => Promise<void>
+  /** Clear the form after saving (manual entry). */
   resetOnSave?: boolean
   /** Reports when a save starts and ends. */
   onSavingChange?: (saving: boolean) => void
   /** In a drawer: adds Cancel and pins the actions to the drawer bottom. */
   onCancel?: () => void
+  /** On a page: a control shown in the pinned bar between the line total and submit. */
+  barAction?: ReactNode
 }
 
 const AMOUNT_MESSAGE = 'Enter dollars and cents, like 49.99.'
 
 let nextKey = 1
-const newLine = (): Line => ({ key: nextKey++, serviceId: '', description: '', amount: '' })
+const newLine = (): Line => ({
+  key: nextKey++,
+  serviceId: '',
+  description: '',
+  amount: '',
+  readUnmatched: false,
+})
 
-const ErrorText = FieldError
+/** Scrolls to the first invalid field in screen order and focuses it, or to the message. */
+function showFirstError(form: HTMLFormElement) {
+  const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+  // A group of choices takes focus on its first choice.
+  const field = invalid?.matches('fieldset') ? invalid.querySelector<HTMLElement>('input') : invalid
+  field?.focus({ preventScroll: true })
+  const target = invalid ?? form.querySelector('[role="alert"]')
+  target?.scrollIntoView({ block: 'center' })
+}
 
 export function ServiceForm<T = unknown>({
   vehicleId,
@@ -92,13 +107,15 @@ export function ServiceForm<T = unknown>({
   submitLabel = 'Save service',
   extraBody,
   validateExtra,
+  fromReceipt = false,
   renderExtra,
   renderNotices,
   submitDisabled = false,
-  conflictMessage,
+  onConflict,
   resetOnSave = true,
   onSavingChange,
   onCancel,
+  barAction,
 }: ServiceFormProps<T>) {
   const id = useId()
   const [date, setDate] = useState(initial?.date ?? today)
@@ -107,7 +124,11 @@ export function ServiceForm<T = unknown>({
   const [total, setTotal] = useState(initial?.total ?? '')
   const [lines, setLines] = useState<Line[]>(() =>
     initial && initial.lines.length > 0
-      ? initial.lines.map((line) => ({ ...newLine(), ...line }))
+      ? initial.lines.map((line) => ({
+          ...newLine(),
+          ...line,
+          readUnmatched: fromReceipt && line.serviceId === '',
+        }))
       : [newLine()],
   )
   const [fieldErrors, setFieldErrors] = useState<Fields>({})
@@ -117,8 +138,10 @@ export function ServiceForm<T = unknown>({
     setErrorsVehicle(vehicleId)
     setFieldErrors((f) => ({ ...f, odometer: undefined, minderCode: undefined }))
   }
-  const [formError, setFormError] = useState<ReactNode>(null)
-  const [saved, setSaved] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  // Counts failed submits, so each one moves to its first error.
+  const [failures, setFailures] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
   const [saving, setSaving] = useState(false)
   const dateRef = useRef<HTMLInputElement>(null)
   const odometerRef = useRef<HTMLInputElement>(null)
@@ -126,11 +149,14 @@ export function ServiceForm<T = unknown>({
   // A line added by "Add line" takes focus when its select mounts.
   const focusOnMount = useRef<number | null>(null)
 
+  useEffect(() => {
+    if (failures > 0 && formRef.current) showFirstError(formRef.current)
+  }, [failures])
+
   const serviceName = (serviceId: string) =>
     services.find((s) => String(s.id) === serviceId)?.name ?? ''
 
   function edited(...keys: string[]) {
-    setSaved(false)
     setFieldErrors((f) => {
       const next = { ...f }
       for (const key of keys) delete next[key]
@@ -160,7 +186,6 @@ export function ServiceForm<T = unknown>({
     const line = newLine()
     focusOnMount.current = line.key
     setLines((current) => [...current, line])
-    setSaved(false)
   }
 
   function removeLine(index: number) {
@@ -172,7 +197,6 @@ export function ServiceForm<T = unknown>({
       Object.fromEntries(Object.entries(f).filter(([key]) => !key.startsWith('items.'))),
     )
     selectRefs.current.get(target.key)?.focus()
-    setSaved(false)
   }
 
   async function save(body: ServiceRecordInput) {
@@ -180,6 +204,8 @@ export function ServiceForm<T = unknown>({
     onSavingChange?.(true)
     setFormError(null)
     const result = await submitJson<T>(submitUrl, submitMethod, { ...body, ...extraBody })
+    const conflict = !result.ok && 'error' in result && result.status === 409
+    if (conflict && onConflict) await onConflict()
     setSaving(false)
     onSavingChange?.(false)
     if (result.ok) {
@@ -189,20 +215,20 @@ export function ServiceForm<T = unknown>({
         setShop('')
         setTotal('')
         setLines([newLine()])
-        setSaved(true)
       }
       onSaved(result.data)
     } else if ('fields' in result) {
       setFieldErrors(result.fields)
-    } else {
-      setFormError(result.status === 409 && conflictMessage ? conflictMessage : result.error)
+      setFailures((n) => n + 1)
+    } else if (!(conflict && onConflict)) {
+      setFormError(result.error)
+      setFailures((n) => n + 1)
     }
   }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitDisabled) return
-    setSaved(false)
     const errors: Fields = {}
     // Date and number inputs report '' for partial or unparseable entries, so
     // badInput is the only way to tell those apart from a blank field.
@@ -232,7 +258,10 @@ export function ServiceForm<T = unknown>({
 
     Object.assign(errors, validateExtra?.())
     setFieldErrors(errors)
-    if (Object.values(errors).some(Boolean)) return
+    if (Object.values(errors).some(Boolean)) {
+      setFailures((n) => n + 1)
+      return
+    }
     void save({
       date,
       odometer: miles === '' ? null : Number(miles),
@@ -248,12 +277,34 @@ export function ServiceForm<T = unknown>({
     : null
 
   const errorId = (key: string) => `${id}-${key.replace(/\./g, '-')}-error`
-  const describe = (key: string) => (fieldErrors[key] ? errorId(key) : undefined)
+  const noteId = (key: string) => `${id}-${key.replace(/\./g, '-')}-note`
+  const notes = fromReceipt && initial ? reviewNotes(initial, { date, odometer, shop, total, lines }) : null
+  const describe = (key: string, noted = false) =>
+    fieldErrors[key] ? errorId(key) : noted ? noteId(key) : undefined
+
+  /** The field's error, or what the reader missed. */
+  const message = (key: string, noted: boolean | undefined, note = 'Not found on receipt') =>
+    noted && !fieldErrors[key] ? (
+      <FieldNote id={noteId(key)}>{note}</FieldNote>
+    ) : (
+      <FieldError id={errorId(key)} message={fieldErrors[key]} />
+    )
+  const submit = (
+    <Button type="submit" disabled={saving || submitDisabled}>
+      <Check aria-hidden />
+      {saving ? 'Saving...' : submitLabel}
+    </Button>
+  )
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-4">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="grid gap-4">
+      {notes && (
+        <p role="status" className="text-sm font-semibold text-soon empty:-mt-4">
+          {notes.summary}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3">
-        <div className="grid content-start gap-1.5">
+        <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor={`${id}-date`}>Date</Label>
           <Input
             id={`${id}-date`}
@@ -266,11 +317,11 @@ export function ServiceForm<T = unknown>({
               edited('date')
             }}
             aria-invalid={Boolean(fieldErrors.date)}
-            aria-describedby={describe('date')}
+            aria-describedby={describe('date', notes?.missing.has('date'))}
           />
-          <ErrorText id={errorId('date')} message={fieldErrors.date} />
+          {message('date', notes?.missing.has('date'))}
         </div>
-        <div className="grid content-start gap-1.5">
+        <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor={`${id}-odometer`}>Odometer (optional)</Label>
           <Input
             id={`${id}-odometer`}
@@ -285,11 +336,11 @@ export function ServiceForm<T = unknown>({
               edited('odometer')
             }}
             aria-invalid={Boolean(fieldErrors.odometer)}
-            aria-describedby={describe('odometer')}
+            aria-describedby={describe('odometer', notes?.missing.has('odometer'))}
           />
-          <ErrorText id={errorId('odometer')} message={fieldErrors.odometer} />
+          {message('odometer', notes?.missing.has('odometer'))}
         </div>
-        <div className="grid content-start gap-1.5">
+        <div className="col-span-2 grid gap-1.5">
           <Label htmlFor={`${id}-shop`}>Shop (optional)</Label>
           <Input
             id={`${id}-shop`}
@@ -302,57 +353,55 @@ export function ServiceForm<T = unknown>({
               edited('shop')
             }}
             aria-invalid={Boolean(fieldErrors.shop)}
-            aria-describedby={describe('shop')}
+            aria-describedby={describe('shop', notes?.missing.has('shop'))}
           />
-          <ErrorText id={errorId('shop')} message={fieldErrors.shop} />
-        </div>
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor={`${id}-total`}>Total $ (optional)</Label>
-          <Input
-            id={`${id}-total`}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            value={total}
-            onChange={(e) => {
-              setTotal(e.target.value)
-              edited('totalCents')
-            }}
-            aria-invalid={Boolean(fieldErrors.totalCents)}
-            aria-describedby={describe('totalCents')}
-          />
-          <ErrorText id={errorId('totalCents')} message={fieldErrors.totalCents} />
+          {message('shop', notes?.missing.has('shop'))}
         </div>
       </div>
 
-      <fieldset className="grid gap-3">
+      {renderExtra?.({ fieldErrors, errorId, clearError: (key) => edited(key) })}
+
+      <fieldset className="grid gap-4">
         <legend className="mb-2 text-[13px] font-bold text-ink-2">Line items</legend>
+        {notes?.noLines && <FieldNote>No line items found on receipt</FieldNote>}
         {lines.map((line, index) => {
           const n = index + 1
           const key = (name: string) => `items.${index}.${name}`
+          const unmatched = notes?.unmatched[index]
           return (
-            <div
-              key={line.key}
-              className="grid gap-2 rounded-md border border-line bg-surface-2 p-3 [&_input]:bg-surface [&_select]:bg-surface"
-            >
-              <div className="grid gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor={`${id}-${line.key}-service`}>
-                    Service <span className="sr-only">for line {n}</span>
-                  </Label>
-                  {lines.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeLine(index)}
-                      className="-my-1 text-ink-3"
-                    >
-                      <X aria-hidden />
-                      Remove <span className="sr-only">line {n}</span>
-                    </Button>
-                  )}
-                </div>
+            <div key={line.key} className="grid gap-2 not-first-of-type:border-t not-first-of-type:border-line not-first-of-type:pt-4">
+              <div className="flex gap-1">
+                <Label htmlFor={`${id}-${line.key}-description`} className="sr-only">
+                  Description for line {n}
+                </Label>
+                <Input
+                  id={`${id}-${line.key}-description`}
+                  type="text"
+                  maxLength={200}
+                  autoComplete="off"
+                  placeholder="Description"
+                  value={line.description}
+                  onChange={(e) => updateLine(index, { description: e.target.value }, 'description')}
+                  aria-invalid={Boolean(fieldErrors[key('description')])}
+                  aria-describedby={describe(key('description'))}
+                />
+                {lines.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeLine(index)}
+                    aria-label={`Remove line ${n}`}
+                    className="-mr-2 size-11 text-ink-3"
+                  >
+                    <X aria-hidden />
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+                <Label htmlFor={`${id}-${line.key}-service`} className="sr-only">
+                  Service for line {n}
+                </Label>
                 <NativeSelect
                   id={`${id}-${line.key}-service`}
                   ref={(el) => {
@@ -369,7 +418,7 @@ export function ServiceForm<T = unknown>({
                   value={line.serviceId}
                   onChange={(e) => pickService(index, e.target.value)}
                   aria-invalid={Boolean(fieldErrors[key('serviceId')])}
-                  aria-describedby={describe(key('serviceId'))}
+                  aria-describedby={describe(key('serviceId'), unmatched)}
                 >
                   <option value="">Other (not tracked)</option>
                   {services.map((s) => (
@@ -378,68 +427,68 @@ export function ServiceForm<T = unknown>({
                     </option>
                   ))}
                 </NativeSelect>
-                <ErrorText id={errorId(key('serviceId'))} message={fieldErrors[key('serviceId')]} />
+                <Label htmlFor={`${id}-${line.key}-amount`} className="sr-only">
+                  Amount in dollars for line {n}
+                </Label>
+                <Input
+                  id={`${id}-${line.key}-amount`}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="$ Amount"
+                  value={line.amount}
+                  onChange={(e) => updateLine(index, { amount: e.target.value }, 'amountCents')}
+                  aria-invalid={Boolean(fieldErrors[key('amountCents')])}
+                  aria-describedby={describe(key('amountCents'))}
+                  className="text-right"
+                />
               </div>
-              <div className="grid grid-cols-[1fr_7rem] gap-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor={`${id}-${line.key}-description`}>
-                    Description <span className="sr-only">for line {n}</span>
-                  </Label>
-                  <Input
-                    id={`${id}-${line.key}-description`}
-                    type="text"
-                    maxLength={200}
-                    autoComplete="off"
-                    value={line.description}
-                    onChange={(e) => updateLine(index, { description: e.target.value }, 'description')}
-                    aria-invalid={Boolean(fieldErrors[key('description')])}
-                    aria-describedby={describe(key('description'))}
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor={`${id}-${line.key}-amount`}>
-                    Amount $ <span className="sr-only">for line {n}</span>
-                  </Label>
-                  <Input
-                    id={`${id}-${line.key}-amount`}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={line.amount}
-                    onChange={(e) => updateLine(index, { amount: e.target.value }, 'amountCents')}
-                    aria-invalid={Boolean(fieldErrors[key('amountCents')])}
-                    aria-describedby={describe(key('amountCents'))}
-                    className="text-right"
-                  />
-                </div>
-              </div>
-              <ErrorText
+              <FieldError
                 id={errorId(key('description'))}
                 message={fieldErrors[key('description')]}
               />
-              <ErrorText
+              {message(key('serviceId'), unmatched, 'No match, pick a service?')}
+              <FieldError
                 id={errorId(key('amountCents'))}
                 message={fieldErrors[key('amountCents')]}
               />
             </div>
           )
         })}
-        <ErrorText id={errorId('items')} message={fieldErrors.items} />
+        <FieldError id={errorId('items')} message={fieldErrors.items} />
         <div>
-          <Button type="button" variant="link" onClick={addLine}>
+          <Button type="button" variant="link" onClick={addLine} className="min-h-11 has-[>svg]:px-0">
             <Plus aria-hidden />
             Add line item
           </Button>
         </div>
-        {lineSum !== null && (
-          <p className="flex items-baseline justify-between border-t border-dashed border-line-strong px-1 pt-3">
-            <span className="text-ink-2">Line items total</span>
-            <strong className="text-xl">{formatCents(lineSum)}</strong>
-          </p>
-        )}
       </fieldset>
 
-      {renderExtra?.({ fieldErrors, errorId, clearError: (key) => edited(key) })}
+      <div className="grid grid-cols-2 gap-3 border-t border-line-strong pt-4">
+        <div className="grid content-start gap-1.5">
+          <p className="text-sm leading-none font-medium text-ink-2">Line items total</p>
+          <p className="flex h-11 items-center text-xl font-bold">
+            {lineSum === null ? '-' : formatCents(lineSum)}
+          </p>
+        </div>
+        <div className="grid min-w-0 content-start gap-1.5">
+          <Label htmlFor={`${id}-total`}>Total $ (optional)</Label>
+          <Input
+            id={`${id}-total`}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={total}
+            onChange={(e) => {
+              setTotal(e.target.value)
+              edited('totalCents')
+            }}
+            aria-invalid={Boolean(fieldErrors.totalCents)}
+            aria-describedby={describe('totalCents', notes?.missing.has('total'))}
+          />
+          {message('totalCents', notes?.missing.has('total'))}
+        </div>
+      </div>
 
       {renderNotices?.({ date, total, amounts: lines.map((line) => line.amount) })}
 
@@ -449,21 +498,21 @@ export function ServiceForm<T = unknown>({
           <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" disabled={saving || submitDisabled}>
-            <Check aria-hidden />
-            {saving ? 'Saving...' : submitLabel}
-          </Button>
+          {submit}
         </FormActions>
       ) : (
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={saving || submitDisabled}>
-            <Check aria-hidden />
-            {saving ? 'Saving...' : submitLabel}
-          </Button>
-          <p role="status" className="text-sm text-ok">
-            {saved ? 'Service saved.' : ''}
-          </p>
-        </div>
+        <PageActionBar>
+          <div className="flex items-center gap-2">
+            <p className="mr-auto min-w-0">
+              <span className="block text-xs text-ink-3">Line items</span>
+              <span className="text-lg leading-tight font-bold">
+                {lineSum === null ? '-' : formatCents(lineSum)}
+              </span>
+            </p>
+            {barAction}
+            {submit}
+          </div>
+        </PageActionBar>
       )}
     </form>
   )

@@ -14,6 +14,8 @@
   --surface-2: #f1f5f9;
   --line: rgba(15, 23, 42, 0.08);
   --line-strong: rgba(15, 23, 42, 0.16);
+  /* Form field borders: at least 3:1 against the field and the page. */
+  --field-line: #7c8aa0;
   --scrim: rgba(15, 23, 42, 0.4);
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-drawer: -8px 0 24px rgba(15, 23, 42, 0.1);
@@ -63,6 +65,7 @@
   --surface-2: #1c2430;
   --line: rgba(226, 232, 240, 0.08);
   --line-strong: rgba(226, 232, 240, 0.16);
+  --field-line: #6b7686;
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-drawer: -8px 0 28px rgba(0, 0, 0, 0.45);
@@ -110,6 +113,7 @@
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-field-line: var(--field-line);
   --color-scrim: var(--scrim);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -151,6 +155,9 @@
     html:has([data-vehicle-bar]) {
       scroll-padding-bottom: 6rem;
     }
+  }
+  html:has([data-action-bar]) {
+    scroll-padding-bottom: 7rem;
   }
   h1,
   h2,

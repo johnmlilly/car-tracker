@@ -1,15 +1,19 @@
-import { useId, useState } from 'react'
+import { Receipt } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReceiptDetail, ReceiptVehicleInput } from '../shared/api'
 import { formatCents } from '../shared/money'
-import { submitJson } from './api'
+import { apiRequest, submitJson } from './api'
 import { DeleteControl } from './ConfirmDelete'
 import { centsToInput, formatDate } from './format'
 import { FieldError, NativeSelect } from './FormBits'
 import { Link } from './Link'
 import { PageShell } from './PageShell'
+import { ReceiptViewer } from './ReceiptViewer'
 import { findDuplicate, totalMismatch } from './reviewChecks'
 import { navigate } from './route'
 import { ServiceForm, type ExtraFieldHelpers, type NoticeValues, type ServiceFormValues } from './ServiceForm'
+import { useMediaQuery } from './useMediaQuery'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -29,17 +33,19 @@ function initialValues(extraction: NonNullable<ReceiptDetail['extraction']>): Se
   }
 }
 
-function ReceiptImage({ receipt }: { receipt: ReceiptDetail }) {
-  const url = `/api/receipts/${receipt.id}/file`
+const fileUrl = (receipt: ReceiptDetail) => `/api/receipts/${receipt.id}/file`
+
+/** The receipt beside the form on wide screens, pinned while the form scrolls. */
+function PinnedReceipt({ receipt }: { receipt: ReceiptDetail }) {
+  const url = fileUrl(receipt)
   if (receipt.contentType === 'application/pdf') {
     return (
-      <div className="grid gap-2">
+      <div className="sticky top-6 grid gap-2">
         <iframe
           src={url}
           title="Receipt PDF"
-          className="h-[70vh] w-full rounded-md border border-line"
+          className="h-[calc(100svh-6rem)] w-full rounded-md border border-line"
         />
-        {/* Some browsers (iPhone Safari) show only the first page inline. */}
         <a
           href={url}
           target="_blank"
@@ -52,11 +58,50 @@ function ReceiptImage({ receipt }: { receipt: ReceiptDetail }) {
     )
   }
   return (
-    <img
-      src={url}
-      alt="Receipt"
-      className="w-full rounded-md border border-line object-contain"
-    />
+    // Focusable so a long receipt can be scrolled from the keyboard.
+    <div
+      role="region"
+      aria-label="Receipt"
+      tabIndex={0}
+      className="sticky top-6 max-h-[calc(100svh-3rem)] overflow-auto rounded-md border border-line outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <img src={url} alt="Receipt" className="w-full" />
+    </div>
+  )
+}
+
+/** Opens the receipt on phones, where it isn't beside the form. */
+function ViewReceipt({ receipt }: { receipt: ReceiptDetail }) {
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const label = (
+    <>
+      <Receipt aria-hidden />
+      <span className="max-[374px]:sr-only">View receipt</span>
+    </>
+  )
+  if (receipt.contentType === 'application/pdf') {
+    return (
+      <Button variant="outline" asChild>
+        <a href={fileUrl(receipt)} target="_blank" rel="noopener">
+          {label}
+        </a>
+      </Button>
+    )
+  }
+  return (
+    <>
+      <Button ref={buttonRef} type="button" variant="outline" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      <ReceiptViewer
+        receiptId={receipt.id}
+        caption={receipt.vehicle?.name ?? 'No vehicle'}
+        open={open}
+        onOpenChange={setOpen}
+        returnFocus={buttonRef}
+      />
+    </>
   )
 }
 
@@ -75,59 +120,62 @@ function MinderField({ code, onCode, receiptCode, openCode, helpers }: MinderFie
   const mismatch = receiptCode !== null && openCode !== null && receiptCode !== openCode
   const error = fieldErrors.minderCode
   const describedBy = error ? errorId('minderCode') : undefined
+  const errorText = <FieldError id={errorId('minderCode')} message={error} />
+  const choose = (choice: string) => {
+    onCode(choice)
+    clearError('minderCode')
+  }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       {mismatch && (
         <fieldset
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className="rounded-md border border-soon-bar bg-soon-soft p-3"
         >
-          <legend className="px-1 text-sm font-medium">Minder code mismatch</legend>
-          <p className="mb-2 text-sm">
-            The receipt shows {receiptCode}, but the open logged code is {openCode}. Which code
-            was serviced?
-          </p>
-          {[receiptCode, openCode].map((choice) => (
-            <label key={choice} className="flex items-center gap-2 py-1 text-sm">
-              <input
-                type="radio"
-                name={`${id}-minder-choice`}
-                value={choice}
-                checked={code === choice}
-                onChange={() => {
-                  onCode(choice)
-                  clearError('minderCode')
-                }}
-              />
-              {choice}
-            </label>
-          ))}
+          <legend className="px-1 text-sm font-semibold">Which Minder code was serviced?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { choice: receiptCode, source: 'On the receipt' },
+              { choice: openCode, source: 'Logged and open' },
+            ].map(({ choice, source }) => (
+              <label
+                key={choice}
+                className="relative grid min-h-16 cursor-pointer content-center rounded-md border border-field-line bg-surface px-3 py-2 has-checked:border-brand has-checked:bg-brand has-checked:text-brand-ink has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              >
+                <input
+                  type="radio"
+                  name={`${id}-minder-choice`}
+                  value={choice}
+                  checked={code === choice}
+                  onChange={() => choose(choice)}
+                  className="sr-only"
+                />
+                <span className="text-xl leading-tight font-bold">{choice}</span>
+                <span className="text-[13px]">{source}</span>
+              </label>
+            ))}
+          </div>
+          {errorText}
         </fieldset>
       )}
-      <div>
-        <Label htmlFor={`${id}-minder`}>Minder code on receipt (optional)</Label>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-minder`}>
+          {mismatch ? 'Or enter another code' : 'Minder code on receipt (optional)'}
+        </Label>
         <Input
           id={`${id}-minder`}
           type="text"
           autoComplete="off"
           maxLength={20}
           value={code}
-          onChange={(e) => {
-            onCode(e.target.value)
-            clearError('minderCode')
-          }}
+          onChange={(e) => choose(e.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className="mt-1.5"
         />
+        {!mismatch && errorText}
       </div>
-      {error && (
-        <p id={errorId('minderCode')} role="alert" className="text-sm text-overdue">
-          {error}
-        </p>
-      )}
     </div>
   )
 }
@@ -135,15 +183,26 @@ function MinderField({ code, onCode, receiptCode, openCode, helpers }: MinderFie
 interface VehiclePickerProps {
   receipt: ReceiptDetail
   disabled: boolean
+  /** Why the last confirm was refused; cleared by the next change. */
+  notice: string | null
   onChangingChange: (changing: boolean) => void
   onChanged: (receipt: ReceiptDetail) => void
 }
 
 /** Moves the receipt to another vehicle as soon as one is picked. */
-function VehiclePicker({ receipt, disabled, onChangingChange, onChanged }: VehiclePickerProps) {
+function VehiclePicker({ receipt, disabled, notice, onChangingChange, onChanged }: VehiclePickerProps) {
   const id = useId()
   const [pending, setPending] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const selectRef = useRef<HTMLSelectElement>(null)
+  const message = error ?? notice
+
+  // The picker is disabled until the refused confirm settles.
+  useEffect(() => {
+    if (!notice || disabled) return
+    selectRef.current?.focus({ preventScroll: true })
+    selectRef.current?.scrollIntoView({ block: 'center' })
+  }, [notice, disabled])
 
   async function change(vehicleId: number) {
     if (pending !== null) return
@@ -163,11 +222,12 @@ function VehiclePicker({ receipt, disabled, onChangingChange, onChanged }: Vehic
       <Label htmlFor={`${id}-vehicle`}>Vehicle</Label>
       <NativeSelect
         id={`${id}-vehicle`}
+        ref={selectRef}
         value={pending ?? receipt.vehicle?.id}
         onChange={(e) => void change(Number(e.target.value))}
         disabled={disabled}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-vehicle-error` : undefined}
+        aria-invalid={Boolean(message)}
+        aria-describedby={message ? `${id}-vehicle-error` : undefined}
       >
         {receipt.vehicles.map((v) => (
           <option key={v.id} value={v.id}>
@@ -175,7 +235,7 @@ function VehiclePicker({ receipt, disabled, onChangingChange, onChanged }: Vehic
           </option>
         ))}
       </NativeSelect>
-      <FieldError id={`${id}-vehicle-error`} message={error} />
+      <FieldError id={`${id}-vehicle-error`} message={message} />
     </div>
   )
 }
@@ -234,13 +294,19 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
   const [minderCode, setMinderCode] = useState(() => initialCode(receipt))
   const [saving, setSaving] = useState(false)
   const [changingVehicle, setChangingVehicle] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const wide = useMediaQuery('(min-width: 1024px)')
   const isMinder = receipt.scheduleModel === 'minder'
 
   if (receipt.status !== 'review' || !extraction || !receipt.vehicle) {
     return (
       <>
         <h1 className="mb-2 text-[26px] font-bold">Review receipt</h1>
-        <p className="mb-4">This receipt isn&apos;t ready to review.</p>
+        <p className="mb-4">
+          {receipt.status === 'confirmed'
+            ? 'This receipt has already been confirmed.'
+            : "This receipt isn't ready to review."}
+        </p>
         <Link href="/receipts" className="text-sm font-semibold text-brand-text hover:underline">
           Back to receipts
         </Link>
@@ -248,6 +314,28 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
     )
   }
   const vehicle = receipt.vehicle
+
+  function showReceipt(changed: ReceiptDetail) {
+    // The open code belongs to the vehicle, so the choice starts over with a new one.
+    if (changed.vehicle?.id !== vehicle.id) setMinderCode(initialCode(changed))
+    onReceipt(changed)
+  }
+
+  /** Confirm was refused: show the receipt as it is now, keeping the edits. */
+  async function handleConflict() {
+    try {
+      const current = await apiRequest<ReceiptDetail>(`/api/receipts/${receipt.id}`)
+      showReceipt(current)
+      setNotice(
+        current.vehicle && current.vehicle.id !== vehicle.id
+          ? `Not saved: this receipt was moved to ${current.vehicle.name}. Check the vehicle, then confirm again.`
+          : "Couldn't confirm. Try again.",
+      )
+    } catch (err) {
+      console.error(err)
+      setNotice("Not saved: this receipt changed. Check your connection, then confirm again.")
+    }
+  }
 
   return (
     <>
@@ -264,24 +352,29 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
         <VehiclePicker
           receipt={receipt}
           disabled={saving}
+          notice={notice}
           onChangingChange={setChangingVehicle}
           onChanged={(changed) => {
-            setMinderCode(initialCode(changed))
-            onReceipt(changed)
+            setNotice(null)
+            showReceipt(changed)
           }}
         />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <ReceiptImage receipt={receipt} />
-        </div>
+        {wide && (
+          <div>
+            <PinnedReceipt receipt={receipt} />
+          </div>
+        )}
         <ServiceForm
           vehicleId={vehicle.id}
           today={receipt.today}
           services={receipt.services}
           initial={initialValues(extraction)}
           submitUrl={`/api/receipts/${receipt.id}/confirm`}
-          submitLabel="Confirm service"
+          submitLabel="Confirm"
+          fromReceipt
+          barAction={!wide && <ViewReceipt receipt={receipt} />}
           resetOnSave={false}
           extraBody={{
             vehicleId: vehicle.id,
@@ -303,16 +396,11 @@ function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
           }
           renderNotices={(values) => <ReviewWarnings receipt={receipt} values={values} />}
           submitDisabled={changingVehicle}
-          onSavingChange={setSaving}
-          conflictMessage={
-            <>
-              This receipt was already confirmed, or its vehicle changed. Pick the vehicle again, or
-              go back to the list.{' '}
-              <Link href="/receipts" className="font-semibold text-brand-text hover:underline">
-                Back to receipts
-              </Link>
-            </>
-          }
+          onSavingChange={(next) => {
+            setSaving(next)
+            if (next) setNotice(null)
+          }}
+          onConflict={handleConflict}
           onSaved={() => navigate(`/vehicles/${vehicle.id}/services`)}
         />
       </div>
