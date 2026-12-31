@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      cloudflare:
+        patterns:
+          - 'wrangler'
+          - '@cloudflare/*'
+      dev-dependencies:
+        dependency-type: development
+    ignore:
+      # Pinned to the plugin's minimum Obsidian version.
+      - dependency-name: obsidian
+      # Follows the Node major used in CI.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
