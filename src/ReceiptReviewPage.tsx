@@ -1,10 +1,15 @@
 import { useId, useState } from 'react'
-import type { ReceiptDetail } from '../shared/api'
-import { centsToInput } from './format'
+import type { ReceiptDetail, ReceiptVehicleInput } from '../shared/api'
+import { formatCents } from '../shared/money'
+import { submitJson } from './api'
+import { DeleteControl } from './ConfirmDelete'
+import { centsToInput, formatDate } from './format'
+import { FieldError, NativeSelect } from './FormBits'
 import { Link } from './Link'
 import { PageShell } from './PageShell'
+import { findDuplicate, totalMismatch } from './reviewChecks'
 import { navigate } from './route'
-import { ServiceForm, type ExtraFieldHelpers, type ServiceFormValues } from './ServiceForm'
+import { ServiceForm, type ExtraFieldHelpers, type NoticeValues, type ServiceFormValues } from './ServiceForm'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -127,13 +132,108 @@ function MinderField({ code, onCode, receiptCode, openCode, helpers }: MinderFie
   )
 }
 
-function ReviewContent({ receipt }: { receipt: ReceiptDetail }) {
+interface VehiclePickerProps {
+  receipt: ReceiptDetail
+  disabled: boolean
+  onChangingChange: (changing: boolean) => void
+  onChanged: (receipt: ReceiptDetail) => void
+}
+
+/** Moves the receipt to another vehicle as soon as one is picked. */
+function VehiclePicker({ receipt, disabled, onChangingChange, onChanged }: VehiclePickerProps) {
+  const id = useId()
+  const [pending, setPending] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function change(vehicleId: number) {
+    if (pending !== null) return
+    setPending(vehicleId)
+    onChangingChange(true)
+    setError(null)
+    const body: ReceiptVehicleInput = { vehicleId }
+    const result = await submitJson<ReceiptDetail>(`/api/receipts/${receipt.id}/vehicle`, 'PUT', body)
+    setPending(null)
+    onChangingChange(false)
+    if (result.ok) onChanged(result.data)
+    else setError("Couldn't change the vehicle. Try again.")
+  }
+
+  return (
+    <div className="grid min-w-0 flex-1 gap-1.5 sm:max-w-xs">
+      <Label htmlFor={`${id}-vehicle`}>Vehicle</Label>
+      <NativeSelect
+        id={`${id}-vehicle`}
+        value={pending ?? receipt.vehicle?.id}
+        onChange={(e) => void change(Number(e.target.value))}
+        disabled={disabled}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-vehicle-error` : undefined}
+      >
+        {receipt.vehicles.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.name}
+          </option>
+        ))}
+      </NativeSelect>
+      <FieldError id={`${id}-vehicle-error`} message={error} />
+    </div>
+  )
+}
+
+/** Likely mistakes to look at before confirming; none of them block Confirm. */
+function ReviewWarnings({ receipt, values }: { receipt: ReceiptDetail; values: NoticeValues }) {
+  const mismatch = totalMismatch(values.total, values.amounts)
+  const duplicate = findDuplicate(values.date, values.total, receipt.existingRecords)
+  const box = 'rounded-md border border-soon-bar bg-soon-soft p-3 text-sm'
+  return (
+    <div role="status" className="grid gap-2 empty:hidden">
+      {mismatch && (
+        <p className={box}>
+          Line items add up to {formatCents(mismatch.lineSumCents)}, but the total is{' '}
+          {formatCents(mismatch.totalCents)}. Tax, fees, or a discount may explain it.
+        </p>
+      )}
+      {duplicate && (
+        <p className={box}>
+          Possible duplicate: a service on {formatDate(duplicate.date)} for{' '}
+          {formatCents(duplicate.totalCents)} is already saved for this vehicle.{' '}
+          <a
+            href={`/vehicles/${receipt.vehicle?.id}/services?record=${duplicate.id}`}
+            target="_blank"
+            rel="noopener"
+            className="font-semibold text-brand-text hover:underline"
+          >
+            View it in a new tab
+          </a>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function codeMismatch({ extraction, openMinderCode }: ReceiptDetail): boolean {
+  const code = extraction?.minderCode ?? null
+  return code !== null && openMinderCode !== null && code !== openMinderCode
+}
+
+/** With a mismatch, the user must pick a code before confirming. */
+function initialCode(receipt: ReceiptDetail): string {
+  return codeMismatch(receipt) ? '' : (receipt.extraction?.minderCode ?? '')
+}
+
+interface ReviewContentProps {
+  receipt: ReceiptDetail
+  onReceipt: (receipt: ReceiptDetail) => void
+}
+
+function ReviewContent({ receipt, onReceipt }: ReviewContentProps) {
   const extraction = receipt.extraction
   const receiptCode = extraction?.minderCode ?? null
   const openCode = receipt.openMinderCode
-  const mismatch = receiptCode !== null && openCode !== null && receiptCode !== openCode
-  // With a mismatch, the user must pick a code before confirming.
-  const [minderCode, setMinderCode] = useState(mismatch ? '' : (receiptCode ?? ''))
+  const mismatch = codeMismatch(receipt)
+  const [minderCode, setMinderCode] = useState(() => initialCode(receipt))
+  const [saving, setSaving] = useState(false)
+  const [changingVehicle, setChangingVehicle] = useState(false)
   const isMinder = receipt.scheduleModel === 'minder'
 
   if (receipt.status !== 'review' || !extraction || !receipt.vehicle) {
@@ -151,8 +251,26 @@ function ReviewContent({ receipt }: { receipt: ReceiptDetail }) {
 
   return (
     <>
-      <h1 className="mb-1 text-[26px] font-bold">Review receipt</h1>
-      <p className="mb-6 text-sm text-ink-3">{vehicle.name}</p>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold">Review receipt</h1>
+        <DeleteControl
+          url={`/api/receipts/${receipt.id}`}
+          label="receipt"
+          onDeleted={() => navigate('/receipts')}
+          showText
+        />
+      </div>
+      <div className="mb-6 flex">
+        <VehiclePicker
+          receipt={receipt}
+          disabled={saving}
+          onChangingChange={setChangingVehicle}
+          onChanged={(changed) => {
+            setMinderCode(initialCode(changed))
+            onReceipt(changed)
+          }}
+        />
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <ReceiptImage receipt={receipt} />
@@ -180,6 +298,9 @@ function ReviewContent({ receipt }: { receipt: ReceiptDetail }) {
               />
             )
           }
+          renderNotices={(values) => <ReviewWarnings receipt={receipt} values={values} />}
+          submitDisabled={changingVehicle}
+          onSavingChange={setSaving}
           conflictMessage={
             <>
               This receipt was already confirmed or isn&apos;t ready.{' '}
@@ -204,7 +325,7 @@ export function ReceiptReviewPage({ id }: { id: number }) {
       notFoundTitle="Receipt not found"
       notFoundText="There's no receipt at this address."
     >
-      {(data) => <ReviewContent receipt={data} />}
+      {(data, _refresh, replace) => <ReviewContent receipt={data} onReceipt={replace} />}
     </PageShell>
   )
 }

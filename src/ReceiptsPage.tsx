@@ -7,6 +7,8 @@ import { DeleteControl } from './ConfirmDelete'
 import { formatDate } from './format'
 import { Link } from './Link'
 import { PageShell } from './PageShell'
+import { navigate } from './route'
+import { useMounted } from './useMounted'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -50,16 +52,12 @@ function Thumb({ receipt, label }: { receipt: ReceiptView; label: string }) {
   )
 }
 
-type UploadedState = 'read' | 'unread'
+const UNREAD_MESSAGE = "Receipt uploaded, but it couldn't be read. Try again from the list."
 
-const UPLOADED_MESSAGES: Record<UploadedState, string> = {
-  read: 'Receipt uploaded and read.',
-  unread: "Receipt uploaded, but it couldn't be read. Try again from the list.",
-}
-
-/** Retries reading a pending receipt; refreshes the list on success. */
-function ReadButton({ id, label, onRead }: { id: number; label: string; onRead: () => void }) {
+/** Retries reading a pending receipt; opens it for review on success. */
+function ReadButton({ id, label, onAlreadyRead }: { id: number; label: string; onAlreadyRead: () => void }) {
   const errorId = useId()
+  const mounted = useMounted()
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -68,11 +66,11 @@ function ReadButton({ id, label, onRead }: { id: number; label: string; onRead: 
     setError(null)
     try {
       await apiRequest<ReceiptView>(`/api/receipts/${id}/read`, { method: 'POST' })
-      onRead()
+      if (mounted.current) navigate(`/receipts/${id}/review`)
     } catch (err) {
       // Already read (another tab, or a read that finished after the client gave up).
       if (err instanceof ApiError && err.status === 409) {
-        onRead()
+        onAlreadyRead()
         return
       }
       console.error(err)
@@ -137,7 +135,7 @@ function ReceiptRow({ receipt, onChanged }: { receipt: ReceiptView; onChanged: (
           </a>
         </Button>
         {receipt.status === 'pending' && (
-          <ReadButton id={receipt.id} label={label} onRead={onChanged} />
+          <ReadButton id={receipt.id} label={label} onAlreadyRead={onChanged} />
         )}
         {receipt.status === 'review' && (
           <Link
@@ -149,7 +147,7 @@ function ReceiptRow({ receipt, onChanged }: { receipt: ReceiptView; onChanged: (
             Review
           </Link>
         )}
-        {receipt.status === 'pending' && (
+        {receipt.status !== 'confirmed' && (
           <DeleteControl url={`/api/receipts/${receipt.id}`} label={label} onDeleted={onChanged} />
         )}
       </div>
@@ -165,10 +163,9 @@ function summary(receipts: ReceiptView[]): string {
 }
 
 function ReceiptsContent({ data, onChange }: { data: ReceiptsResponse; onChange: () => void }) {
-  const [uploaded, setUploaded] = useState<UploadedState | null>(() => {
-    const state = (window.history.state as { uploaded?: unknown } | null)?.uploaded
-    return state === 'read' || state === 'unread' ? state : null
-  })
+  const [unread, setUnread] = useState(
+    () => (window.history.state as { uploaded?: unknown } | null)?.uploaded === 'unread',
+  )
 
   return (
     <>
@@ -183,7 +180,7 @@ function ReceiptsContent({ data, onChange }: { data: ReceiptsResponse; onChange:
         </Link>
       </div>
       <p role="status" className="mb-2 text-sm text-ok">
-        {uploaded ? UPLOADED_MESSAGES[uploaded] : ''}
+        {unread ? UNREAD_MESSAGE : ''}
       </p>
       {data.receipts.length === 0 ? (
         <p className="text-ink-3">No receipts yet.</p>
@@ -194,7 +191,7 @@ function ReceiptsContent({ data, onChange }: { data: ReceiptsResponse; onChange:
               key={receipt.id}
               receipt={receipt}
               onChanged={() => {
-                setUploaded(null)
+                setUnread(false)
                 onChange()
               }}
             />

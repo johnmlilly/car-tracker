@@ -50,7 +50,7 @@ with a service that has no schedule item and checks `attention.overdue`.
 Re-examined 2026-12-23 at ae960b7: still open. Removing `...merged.dueItems` still passes the
 `worker` and `shared` tests.
 
-### F-03 [P3] open - Receipt delete reports failure after the row is already gone when R2 delete fails
+### F-03 [P3] fixed - Receipt delete reports failure after the row is already gone when R2 delete fails
 
 **File:** worker/routes/receipts.ts:131
 **Found:** 2026-11-10 by /audit independent (scope: current; lens: quality)
@@ -65,6 +65,8 @@ does: `await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => consol
 then return 204.
 **Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The uncaught delete is
 now at `worker/routes/receipts.ts:319`. This delta does not touch it.
+Repaired 2026-12-31 in feature 21: the file delete is caught and logged, and the route returns 204.
+Covered by a D1 route test with a failing R2 delete.
 
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 

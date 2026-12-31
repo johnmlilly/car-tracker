@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import type {
@@ -9,7 +9,7 @@ import type {
   ReceiptsResponse,
 } from '../../shared/api'
 import { todayInEastern } from '../../shared/schedule'
-import { dueItems, minderLogs, receipts, services, vehicles } from '../db/schema'
+import { dueItems, minderLogs, receipts, serviceRecords, services, vehicles } from '../db/schema'
 import { createClient, extractReceipt } from '../extract'
 import { type Db, findVehicle, isUniqueViolation, notFound, parseId } from '../http'
 import { normalizeCode } from '../minder'
@@ -19,6 +19,7 @@ import {
   fileHeaders,
   MAX_BODY_BYTES,
   parseReceiptUpload,
+  parseReceiptVehicleInput,
   VEHICLE_MESSAGE,
 } from '../receipt'
 import { ExtractError, matchService, parseExtraction } from '../receiptExtraction'
@@ -31,6 +32,7 @@ const RECEIPT_NOT_FOUND = 'Receipt not found'
 const ALREADY_READ = 'This receipt has already been read.'
 const READ_FAILED = "Couldn't read this receipt. Try again."
 const NOT_CONFIRMABLE = "This receipt isn't ready to confirm."
+const VEHICLE_LOCKED = 'Only receipts in review can change vehicle.'
 const CODE_MESSAGE = 'Enter a code like A or B12.'
 
 /** Code of the newest Minder log for the vehicle that still has an open due item. */
@@ -51,6 +53,15 @@ async function vehicleModel(db: Db, vehicleId: number) {
     .from(vehicles)
     .where(eq(vehicles.id, vehicleId))
   return row?.scheduleModel ?? null
+}
+
+async function recordsWithTotal(db: Db, vehicleId: number) {
+  const rows = await db
+    .select({ id: serviceRecords.id, date: serviceRecords.date, totalCents: serviceRecords.totalCents })
+    .from(serviceRecords)
+    .where(and(eq(serviceRecords.vehicleId, vehicleId), isNotNull(serviceRecords.totalCents)))
+    .orderBy(desc(serviceRecords.date), desc(serviceRecords.id))
+  return rows.map((row) => ({ ...row, totalCents: row.totalCents! }))
 }
 
 function selectReceipts(db: Db) {
@@ -125,13 +136,9 @@ receiptRoutes.post('/receipts', async (c) => {
   return c.json<ReceiptView>(toView(row), 201)
 })
 
-receiptRoutes.get('/receipts/:id', async (c) => {
-  const id = parseId(c.req.param('id'))
-  if (id === null) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
-
-  const db = drizzle(c.env.DB)
+async function receiptDetail(db: Db, id: number): Promise<ReceiptDetail | null> {
   const [row] = await selectReceipts(db).where(eq(receipts.id, id))
-  if (!row) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
+  if (!row) return null
   const [{ extraction: stored }] = await db
     .select({ extraction: receipts.extraction })
     .from(receipts)
@@ -141,6 +148,10 @@ receiptRoutes.get('/receipts/:id', async (c) => {
     .select({ id: services.id, name: services.name, keywords: services.keywords, kind: services.kind })
     .from(services)
     .orderBy(asc(services.name))
+  const vehicleList = await db
+    .select({ id: vehicles.id, name: vehicles.name })
+    .from(vehicles)
+    .orderBy(asc(vehicles.id))
   const scheduleModel = row.vehicleId === null ? null : await vehicleModel(db, row.vehicleId)
 
   let extraction: ReceiptDetail['extraction'] = null
@@ -155,17 +166,52 @@ receiptRoutes.get('/receipts/:id', async (c) => {
       })),
     }
   }
-  return c.json<ReceiptDetail>({
+  return {
     ...toView(row),
     today: todayInEastern(new Date()),
     scheduleModel,
     services: serviceList.map(({ id: serviceId, name }) => ({ id: serviceId, name })),
+    vehicles: vehicleList,
+    existingRecords: row.vehicleId === null ? [] : await recordsWithTotal(db, row.vehicleId),
     openMinderCode:
       scheduleModel === 'minder' && row.vehicleId !== null
         ? await openMinderCode(db, row.vehicleId)
         : null,
     extraction,
-  })
+  }
+}
+
+receiptRoutes.get('/receipts/:id', async (c) => {
+  const id = parseId(c.req.param('id'))
+  const detail = id === null ? null : await receiptDetail(drizzle(c.env.DB), id)
+  return detail ? c.json<ReceiptDetail>(detail) : c.json(notFound(RECEIPT_NOT_FOUND), 404)
+})
+
+receiptRoutes.put('/receipts/:id/vehicle', async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (id === null) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
+
+  const db = drizzle(c.env.DB)
+  const [exists] = await db.select({ id: receipts.id }).from(receipts).where(eq(receipts.id, id))
+  if (!exists) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
+
+  const invalid = (fields: Record<string, string>) =>
+    c.json<ErrorResponse>({ error: { message: 'Invalid vehicle', fields } }, 400)
+  const parsed = parseReceiptVehicleInput(await c.req.json().catch(() => undefined))
+  if (!parsed.ok) return invalid(parsed.fields)
+  const { vehicleId } = parsed.value
+  if (!(await findVehicle(db, vehicleId))) return invalid({ vehicleId: VEHICLE_MESSAGE })
+
+  const updated = await db
+    .update(receipts)
+    .set({ vehicleId })
+    .where(and(eq(receipts.id, id), eq(receipts.status, 'review')))
+    .returning({ id: receipts.id })
+  if (updated.length === 0) {
+    return c.json<ErrorResponse>({ error: { message: VEHICLE_LOCKED } }, 409)
+  }
+  const detail = await receiptDetail(db, id)
+  return detail ? c.json<ReceiptDetail>(detail) : c.json(notFound(RECEIPT_NOT_FOUND), 404)
 })
 
 receiptRoutes.post('/receipts/:id/read', async (c) => {
@@ -295,17 +341,17 @@ receiptRoutes.delete('/receipts/:id', async (c) => {
   // Row first, then object: a leftover object is harmless; a row without one is not.
   const [deleted] = await db
     .delete(receipts)
-    .where(and(eq(receipts.id, id), eq(receipts.status, 'pending')))
+    .where(and(eq(receipts.id, id), inArray(receipts.status, ['pending', 'review'])))
     .returning({ r2Key: receipts.r2Key })
   if (deleted) {
-    await c.env.RECEIPTS.delete(deleted.r2Key)
+    await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => console.error(err))
     return c.body(null, 204)
   }
 
   const [exists] = await db.select({ id: receipts.id }).from(receipts).where(eq(receipts.id, id))
   if (!exists) return c.json(notFound(RECEIPT_NOT_FOUND), 404)
   return c.json<ErrorResponse>(
-    { error: { message: 'Only receipts waiting for reading can be deleted.' } },
+    { error: { message: "Confirmed receipts can't be deleted." } },
     409,
   )
 })
