@@ -50,28 +50,6 @@ with a service that has no schedule item and checks `attention.overdue`.
 Re-examined 2026-12-23 at ae960b7: still open. Removing `...merged.dueItems` still passes the
 `worker` and `shared` tests.
 
-### F-03 [P3] closed - Receipt delete reports failure after the row is already gone when R2 delete fails
-
-**File:** worker/routes/receipts.ts:131
-**Found:** 2026-11-10 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The delete route removes the D1 row first (correct order),
-then awaits `RECEIPTS.delete` without a catch. If R2 throws, `app.onError`
-returns 500 even though the receipt is deleted. `ConfirmDelete` shows "Couldn't
-delete. Try again.", and the retry gets 404, which shows the same error, so the
-row stays on screen until a reload. The spec itself calls the leftover object
-harmless, so the object delete should not decide the response.
-**Suggested fix:** Make the object delete best-effort, as upload cleanup already
-does: `await c.env.RECEIPTS.delete(deleted.r2Key).catch((err: unknown) => console.error(err))`,
-then return 204.
-**Resolution:** Re-examined 2026-12-22 at 161e73d: still open. The uncaught delete is
-now at `worker/routes/receipts.ts:319`. This delta does not touch it.
-Repaired 2026-12-31 in feature 21: the file delete is caught and logged, and the route returns 204.
-Covered by a D1 route test with a failing R2 delete.
-Closed 2026-12-31 at edff4e9 by /audit independent: the catch is at
-`worker/routes/receipts.ts:347`, after the row delete, so a file error is logged and the
-response stays 204. Removing the catch makes the new route test fail. No new defect found
-in the repair.
-
 ### F-04 [P3] open - "Receipt uploaded." status rides on the history entry and is already populated at mount
 
 **File:** src/ReceiptsPage.tsx:46
@@ -341,37 +319,6 @@ Re-examined 2026-12-31 at db0f05f by /audit independent: the original defect is 
 response dropped at 390px and 1280px, Confirm gets 409 and no record is written. Removing the
 check at `worker/routes/receipts.ts:277` makes the new D1 test fail. Left at `fixed`, not closed,
 because the repair's new conflict message can mislead (F-31). Closing F-31 allows closing this.
-
-### F-29 [P3] closed - An odometer error from the old vehicle stays after changing vehicle
-
-**File:** src/ReceiptReviewPage.tsx:268
-**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The odometer conflict message comes from the vehicle's own readings.
-Reproduced at 390px and 1280px: confirm an Odyssey receipt with 10 miles, get "Lower than
-50,000 mi logged on Dec 1, 2026.", then pick the Corolla. The message and the invalid mark stay,
-although the Corolla has no such reading. A wrong vehicle is a likely cause of that error, so
-the fix looks like it did not work. Confirm is not blocked and the next submit clears it.
-**Suggested fix:** Clear the odometer field error when `vehicleId` changes in `ServiceForm`,
-keeping the typed values.
-**Resolution:** Repaired 2026-12-31 in feature 21, step 5: A vehicle change clears the odometer and Minder code errors.
-Closed 2026-12-31 at db0f05f by /audit independent: at 390px and 1280px the odometer message
-disappears when the vehicle changes, and the typed values stay. The next submit checks the field
-again, so clearing hides nothing. No new defect found in the repair.
-
-### F-30 [P3] closed - Review warnings may not be announced when they first appear
-
-**File:** src/ReceiptReviewPage.tsx:189
-**Found:** 2026-12-31 by /audit independent (scope: current; lens: quality)
-**Why it matters:** The `role="status"` region uses `empty:hidden`, so it is `display: none`
-until a warning exists (seen in the browser). Screen readers often skip a live region that
-becomes visible together with its text. The warnings are still readable in page order above
-Confirm. Not checked with a screen reader.
-**Suggested fix:** Keep the region displayed while empty, for example by moving the spacing onto
-the warning boxes, then check with VoiceOver.
-**Resolution:** Repaired 2026-12-31 in feature 21, step 5: The status region stays rendered while empty. Not checked with a screen reader.
-Closed 2026-12-31 at db0f05f by /audit independent: with no warnings, the empty region at
-`src/ReceiptReviewPage.tsx:189` computes to `display: grid` at 390px and 1280px, and warnings
-fill and clear inside it. No layout defect found. Still not checked with a screen reader.
 
 ### F-31 [P3] open - The vehicle conflict message can't be followed as written and stays after it is
 
